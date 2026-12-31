@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 const transactionSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    code: { type: String, required: true, immutable: true }, // "tran-food-001", never changes after saving
     type: { type: String, enum: ["expense", "income", "transfer"], required: true },
     amount: { type: Number, required: true, min: 1 }, // paise, always positive
     accountId: { type: mongoose.Schema.Types.ObjectId, ref: "Account", required: true }, // "from" for a transfer
@@ -16,5 +17,6 @@ const transactionSchema = new mongoose.Schema(
 );
 
 transactionSchema.index({ userId: 1, date: -1 });
+transactionSchema.index({ userId: 1, code: 1 }, { unique: true });
 
 export default mongoose.model("Transaction", transactionSchema);
