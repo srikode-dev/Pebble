@@ -13,12 +13,15 @@ import Login from "./pages/Login.jsx";
 import SetPassword from "./pages/SetPassword.jsx";
 import Setup from "./pages/Setup.jsx";
 
+const TOAST_OFFSET = { bottom: "calc(6.25rem + env(safe-area-inset-bottom))" };
+
 const guard = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Toaster position="top-center" />
+      {/* Just above the bottom bar, so it never covers the buttons at the top of a page */}
+      <Toaster position="bottom-center" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
       <Routes>
         <Route path="/login" element={<Login />} />
 

@@ -53,7 +53,7 @@ export default function Layout() {
         </Link>
       </nav>
 
-      <main className="mx-auto w-full max-w-md px-5 pt-5 pb-28 lg:max-w-5xl lg:px-9 lg:pt-7">
+      <main className="mx-auto w-full max-w-md px-5 pt-5 pb-44 lg:max-w-5xl lg:px-9 lg:pt-7">
         <Outlet />
       </main>
 
