@@ -3,6 +3,7 @@ import { hasOwnPassword, isAuthenticated } from "../middlewares/auth.js";
 import accountRoutes from "./accountRoutes.js";
 import authRoutes from "./authRoutes.js";
 import categoryRoutes from "./categoryRoutes.js";
+import reportRoutes from "./reportRoutes.js";
 import transactionRoutes from "./transactionRoutes.js";
 
 const router = express.Router();
@@ -14,5 +15,6 @@ router.use(isAuthenticated, hasOwnPassword);
 router.use("/accounts", accountRoutes);
 router.use("/categories", categoryRoutes);
 router.use("/transactions", transactionRoutes);
+router.use("/reports", reportRoutes);
 
 export default router;
