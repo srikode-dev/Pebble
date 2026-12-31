@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+/* Every colour in the app lives here. "river" becomes bg-river, text-river and so on. */
+@theme {
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+
+  --color-mist: #f2f3f0; /* page background */
+  --color-stone: #e3e5e1; /* quiet buttons, tracks */
+  --color-ink: #1e2624; /* text, bottom bar */
+  --color-muted: #59625d; /* secondary text */
+  --color-river: #1d5652; /* main colour */
+  --color-amber: #f2c879; /* add button, today */
+  --color-warn: #b4400f; /* near a limit, errors */
+  --color-income: #2c5633;
+
+  /* accounts */
+  --color-slate: #d5e1ea; /* daily */
+  --color-moss: #d3e3d0; /* savings */
+  --color-sand: #f0e2c4; /* cash */
+}
+
+@layer base {
+  body {
+    @apply bg-mist font-sans font-medium text-ink antialiased;
+  }
+  button,
+  a {
+    @apply cursor-pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-river;
+  }
+}
+
+/* The uneven round shape used for icons and the add button */
+@utility pebble {
+  border-radius: 52% 48% 55% 45% / 56% 52% 48% 44%;
+}
