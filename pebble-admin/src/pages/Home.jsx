@@ -10,14 +10,7 @@ import useReportStore from "../store/reportStore.js";
 import { monthName, shortDate } from "../utils/dates.js";
 import { accountLook } from "../utils/looks.js";
 import { formatMoney, formatRounded } from "../utils/money.js";
-
-// Longer amounts get a smaller size, so even crores stay inside their card on a small phone
-const sizeFor = (text, [normal, lakh, tenLakh, crore]) => {
-  if (text.length <= 7) return normal; // up to ₹99,999
-  if (text.length <= 9) return lakh;
-  if (text.length <= 11) return tenLakh;
-  return crore;
-};
+import { sizeFor } from "../utils/sizeFor.js";
 
 export default function Home() {
   const { user } = useAuthStore();

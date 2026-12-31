@@ -16,5 +16,11 @@ export const formatRounded = (paise) => formatMoney(Math.floor(paise / 100) * 10
 /** "150.5" -> 15050 and "2,000" -> 200000 */
 export const toPaise = (text) => Math.round(Number(text.replaceAll(",", "") || 0) * 100);
 
+/** Shows an amount while it is being typed: "8000." -> "₹8,000." */
+export const formatTyped = (text) => {
+  const [rupees, decimals] = (text || "0").split(".");
+  return `₹${plain.format(Number(rupees))}${decimals === undefined ? "" : `.${decimals}`}`;
+};
+
 /** 15050 -> "150.5", used when an entry is opened for editing */
 export const toRupeeText = (paise) => String(paise / 100);

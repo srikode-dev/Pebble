@@ -1,7 +1,7 @@
 import Button from "../components/ui/Button.jsx";
 import useAuthStore from "../store/authStore.js";
 
-// Stands in for pages that are not built yet. Remove it once A4 to A7 are done.
+// Stands in for pages that are not built yet. Remove it once A5 to A7 are done.
 export default function ComingSoon({ title }) {
   const { logout } = useAuthStore();
 

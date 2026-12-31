@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import Layout from "./components/Layout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import AddEntry from "./pages/AddEntry.jsx";
 import ComingSoon from "./pages/ComingSoon.jsx";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
@@ -20,12 +21,12 @@ export default function App() {
         {/* Full-screen pages without the menu */}
         <Route path="/set-password" element={guard(<SetPassword />)} />
         <Route path="/setup" element={guard(<Setup />)} />
+        <Route path="/add" element={guard(<AddEntry />)} />
+        <Route path="/entries/:id" element={guard(<AddEntry />)} />
 
         {/* Pages with the menu. Add each new page here as you build it. */}
         <Route element={guard(<Layout />)}>
           <Route index element={<Home />} />
-          <Route path="/add" element={<ComingSoon title="Add entry" />} />
-          <Route path="/entries/:id" element={<ComingSoon title="Edit entry" />} />
           <Route path="/history" element={<ComingSoon title="History" />} />
           <Route path="/accounts" element={<ComingSoon title="Accounts" />} />
           <Route path="/reports" element={<ComingSoon title="Reports" />} />
