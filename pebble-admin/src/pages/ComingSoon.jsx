@@ -1,17 +1,15 @@
 import Button from "../components/ui/Button.jsx";
-import PebbleLogo from "../components/ui/PebbleLogo.jsx";
 import useAuthStore from "../store/authStore.js";
 
-// Stands in for Setup and Home. Phase A3 replaces it, then this file can go.
-export default function ComingSoon() {
-  const { user, logout } = useAuthStore();
+// Stands in for pages that are not built yet. Remove it once A4 to A7 are done.
+export default function ComingSoon({ title }) {
+  const { logout } = useAuthStore();
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-6 pt-24 pb-6">
-      <PebbleLogo className="size-20" />
-      <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">Hello, {user.name}</h1>
-      <p className="text-[17px] text-muted">You are logged in. Your accounts come here next.</p>
-      <Button look="quiet" onClick={logout}>Log out</Button>
-    </main>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-[26px] font-extrabold tracking-tight">{title}</h1>
+      <p className="text-muted">This page is not built yet.</p>
+      {title === "Settings" && <Button look="quiet" onClick={logout}>Log out</Button>}
+    </div>
   );
 }

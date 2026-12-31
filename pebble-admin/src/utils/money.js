@@ -13,8 +13,8 @@ export const formatMoney = (paise) => {
 /** For estimates such as averages: 70714 -> "₹707" */
 export const formatRounded = (paise) => formatMoney(Math.floor(paise / 100) * 100);
 
-/** "150.5" -> 15050 */
-export const toPaise = (text) => Math.round(Number(text || 0) * 100);
+/** "150.5" -> 15050 and "2,000" -> 200000 */
+export const toPaise = (text) => Math.round(Number(text.replaceAll(",", "") || 0) * 100);
 
 /** 15050 -> "150.5", used when an entry is opened for editing */
 export const toRupeeText = (paise) => String(paise / 100);
