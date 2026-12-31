@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../../src/config/envConfig.js";
+import LoginAttempt from "../../src/models/LoginAttempt.js";
 import User from "../../src/models/User.js";
+import MongoLimitStore from "../../src/utils/mongoLimitStore.js";
 import { addPerson, call, PASSWORD, startTestApp, stopTestApp } from "./testApp.js";
 
 let person;
@@ -55,6 +57,21 @@ test("changing the password ends every older login", async () => {
   assert.equal(changed.status, 200);
   assert.equal((await call("GET", "/auth/me", { token })).status, 401);
   assert.equal((await call("GET", "/auth/me", { token: changed.body.token })).status, 200);
+});
+
+test("two copies of the server share one counter, and it starts again after the wait", async () => {
+  const copies = [new MongoLimitStore("test"), new MongoLimitStore("test")];
+  for (const copy of copies) copy.init({ windowMs: 60_000 });
+
+  const answers = await Promise.all(Array.from({ length: 10 }, (_, index) => copies[index % 2].increment("1.2.3.4")));
+  assert.deepEqual(answers.map(({ totalHits }) => totalHits).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+
+  await copies[0].decrement("1.2.3.4");
+  assert.equal((await copies[1].increment("1.2.3.4")).totalHits, 10);
+  assert.doesNotMatch(JSON.stringify(await LoginAttempt.find()), /1\.2\.3\.4/); // no IP address is saved
+
+  await LoginAttempt.updateMany({}, { resetAt: new Date(Date.now() - 1000) });
+  assert.equal((await copies[0].increment("1.2.3.4")).totalHits, 1);
 });
 
 // Keep this test last: it locks the login for this test run

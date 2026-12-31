@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
+import { getSafeToSpend } from "../../src/services/reportService.js";
 import { currentMonth, firstDay, lastDay, shiftMonth, today } from "../../src/utils/dateHelper.js";
 import { addAccount, addEntry, addPerson, call, findCategory, startTestApp, stopTestApp } from "./testApp.js";
 
@@ -85,6 +86,21 @@ test("transfers and deleted entries are not spending", async () => {
   assert.equal(report.income, 3000000);
   assert.equal(report.spent, 50000);
   assert.equal(report.byDay.reduce((total, day) => total + day.spent, 0), report.spent);
+});
+
+test("₹0.10 + ₹0.20 is exactly ₹0.30", async () => {
+  const { token, salary, food } = await startExample("Isha");
+  const entry = { type: "expense", accountId: salary, categoryId: food, date: today() };
+  await addEntry(token, { ...entry, amount: 10 });
+  await addEntry(token, { ...entry, amount: 20 });
+  const { report } = (await call("GET", "/reports/monthly", { token })).body;
+  assert.equal(report.spent, 30);
+});
+
+test("spend today: the last day divides by 1, and a negative balance gives 0", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2027-01-31T06:00:00Z") });
+  assert.deepEqual(getSafeToSpend(5000), { daysLeft: 1, amount: 5000 });
+  assert.equal(getSafeToSpend(-5000).amount, 0);
 });
 
 test("refuses entries that make no sense", async () => {

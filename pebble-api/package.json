@@ -8,6 +8,8 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "create-owner": "node src/scripts/createOwner.js",
+    "backup": "node src/scripts/backup.js",
+    "restore": "node src/scripts/restore.js",
     "test": "node --test tests/*.test.js",
     "test:api": "node --test tests/api/*.test.js"
   },
