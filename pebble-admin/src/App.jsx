@@ -2,8 +2,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import Layout from "./components/Layout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import AccountForm from "./pages/AccountForm.jsx";
+import Accounts from "./pages/Accounts.jsx";
 import AddEntry from "./pages/AddEntry.jsx";
+import Archive from "./pages/Archive.jsx";
 import ComingSoon from "./pages/ComingSoon.jsx";
+import History from "./pages/History.jsx";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import SetPassword from "./pages/SetPassword.jsx";
@@ -27,8 +31,11 @@ export default function App() {
         {/* Pages with the menu. Add each new page here as you build it. */}
         <Route element={guard(<Layout />)}>
           <Route index element={<Home />} />
-          <Route path="/history" element={<ComingSoon title="History" />} />
-          <Route path="/accounts" element={<ComingSoon title="Accounts" />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/history/archive" element={<Archive />} />
+          <Route path="/accounts" element={<Accounts />} />
+          <Route path="/accounts/new" element={<AccountForm />} />
+          <Route path="/accounts/:id" element={<AccountForm />} />
           <Route path="/reports" element={<ComingSoon title="Reports" />} />
           <Route path="/settings" element={<ComingSoon title="Settings" />} />
         </Route>

@@ -27,12 +27,12 @@ export default function AddEntry() {
   const { user } = useAuthStore();
   const { accounts, error: accountError, fetchAccounts } = useAccountStore();
   const { categories, error: categoryError, fetchCategories } = useCategoryStore();
-  const { saveTransaction, deleteTransaction, restoreTransaction } = useTransactionStore();
+  const { saveTransaction, deleteTransaction, restoreTransaction, refreshTransactions, fetchArchive } = useTransactionStore();
 
   const [form, setForm] = useState({
-    type: oldEntry?.type ?? "expense",
+    type: oldEntry?.type ?? location.state?.type ?? "expense",
     amount: oldEntry ? toRupeeText(oldEntry.amount) : "",
-    accountId: oldEntry?.accountId ?? user.defaultAccountId,
+    accountId: oldEntry?.accountId ?? location.state?.accountId ?? user.defaultAccountId,
     toAccountId: oldEntry?.toAccountId ?? "",
     categoryId: oldEntry?.categoryId ?? "",
     date: oldEntry?.date ?? today(),
@@ -90,7 +90,10 @@ export default function AddEntry() {
     const result = await restoreTransaction(id);
     if (!result.success) return toast.error(result.message);
     toast.success("Entry is back");
+    // Another page is open by now. Refresh them all, so it shows the entry at once.
     useReportStore.getState().fetchDashboard();
+    refreshTransactions();
+    fetchArchive();
   };
 
   // No question first: a deleted entry goes to the archive, so it can always come back

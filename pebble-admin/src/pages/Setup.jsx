@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
+import AmountField from "../components/ui/AmountField.jsx";
 import Button from "../components/ui/Button.jsx";
 import Field from "../components/ui/Field.jsx";
+import KindSelect from "../components/ui/KindSelect.jsx";
 import PebbleLogo from "../components/ui/PebbleLogo.jsx";
 import useAccountStore from "../store/accountStore.js";
 import useAuthStore from "../store/authStore.js";
 import { today } from "../utils/dates.js";
 import { accountLook } from "../utils/looks.js";
 import { toPaise } from "../utils/money.js";
-
-const HINTS = { daily: "Income and daily spend", savings: "Money you set aside", cash: "In your wallet" };
 
 const START_CARDS = [
   { key: 1, type: "daily", name: "Salary", balance: "" },
@@ -19,7 +19,7 @@ const START_CARDS = [
 
 /** First-time setup: today's balance of every account. The first card is always the daily account. */
 export default function Setup() {
-  const { user, refreshUser } = useAuthStore();
+  const { user, refreshUser, logout } = useAuthStore();
   const { createAccount } = useAccountStore();
   const [cards, setCards] = useState(START_CARDS);
   const [error, setError] = useState("");
@@ -73,38 +73,17 @@ export default function Setup() {
           <fieldset key={key} disabled={saving || isSaved} className={`rounded-[28px] p-4 ${accountLook(type).className}`}>
             <legend className="sr-only">{name || "New account"}</legend>
             {isExtra && (
-              <label className="flex flex-col gap-1 pb-3 text-[13px] font-semibold">
-                Kind of account
-                <select
-                  value={type}
-                  onChange={(event) => change(key, { type: event.target.value })}
-                  className="h-12 rounded-2xl border-[1.5px] border-[#6e7771] bg-white px-3 text-base"
-                >
-                  <option value="daily">Daily, such as a bank account</option>
-                  <option value="savings">Savings</option>
-                  <option value="cash">Cash</option>
-                </select>
-              </label>
+              <div className="pb-3"><KindSelect value={type} onChange={(kind) => change(key, { type: kind })} /></div>
             )}
             <div className="grid grid-cols-[4fr_3fr] items-end gap-2.5">
               <Field
-                label={isExtra ? "Name" : HINTS[type]}
+                label={isExtra ? "Name" : accountLook(type).hint}
                 value={name}
                 onChange={(event) => change(key, { name: event.target.value })}
                 maxLength={40}
                 required
               />
-              <Field
-                label="Balance in ₹"
-                value={balance}
-                onChange={(event) => change(key, { balance: event.target.value })}
-                inputMode="decimal"
-                placeholder="0"
-                pattern="[0-9,]*([.][0-9]{1,2})?"
-                title="An amount such as 2000 or 2,000.50"
-                autoComplete="off"
-                className="text-right"
-              />
+              <AmountField label="Balance in ₹" value={balance} onChange={(event) => change(key, { balance: event.target.value })} />
             </div>
             {index > 0 && !isSaved && (
               <button type="button" onClick={() => removeCard(key)} aria-label={`Remove ${name || "this account"}`} className="-mb-3 h-11 text-[13px] font-bold underline">
@@ -119,6 +98,7 @@ export default function Setup() {
         {error && <p role="alert" className="font-semibold text-warn">{error}</p>}
         <div className="mt-auto pt-6">
           <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Start tracking"}</Button>
+          <button type="button" onClick={logout} disabled={saving} className="h-11 w-full pt-2 text-sm font-bold text-muted">Log out</button>
         </div>
       </form>
     </main>

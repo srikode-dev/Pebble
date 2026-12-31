@@ -23,9 +23,9 @@ const CATEGORY_LOOKS = {
 };
 
 const ACCOUNT_LOOKS = {
-  daily: { Icon: Landmark, className: "bg-slate" },
-  savings: { Icon: PiggyBank, className: "bg-moss" },
-  cash: { Icon: Wallet, className: "bg-sand" },
+  daily: { Icon: Landmark, className: "bg-slate", hint: "Income and daily spend" },
+  savings: { Icon: PiggyBank, className: "bg-moss", hint: "Money you set aside" },
+  cash: { Icon: Wallet, className: "bg-sand", hint: "In your wallet" },
 };
 
 export const categoryLook = (icon) => CATEGORY_LOOKS[icon] || CATEGORY_LOOKS.other;

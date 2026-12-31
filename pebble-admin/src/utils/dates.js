@@ -4,6 +4,7 @@ const toDateText = (date) => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_Z
 
 /** "2027-01-14" */
 export const today = () => toDateText(new Date());
+export const currentMonth = () => today().slice(0, 7);
 export const yesterday = () => toDateText(new Date(Date.now() - 24 * 60 * 60 * 1000));
 
 const show = (dateText, options) =>
@@ -18,6 +19,22 @@ export const dayLabel = (dateText) => {
   if (dateText === yesterday()) return "Yesterday";
   return shortDate(dateText);
 };
+
+/** shiftMonth("2027-01", -1) gives "2026-12" */
+export const shiftMonth = (month, change) => {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, monthNumber - 1 + change, 1)).toISOString().slice(0, 7);
+};
+
+/** "2027-01" -> "31 Jan" */
+export const lastDayLabel = (month) => {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
+  return show(lastDay, { day: "numeric", month: "short" });
+};
+
+/** "2027-01" -> "January 2027" */
+export const monthAndYear = (month) => show(`${month}-01`, { month: "long", year: "numeric" });
 
 /** "2027-01" -> "January" */
 export const monthName = (month) => show(`${month}-01`, { month: "long" });
