@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import mongoose from "mongoose";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
 
@@ -19,13 +20,17 @@ const STARTER_CATEGORIES = [
 
 export const hashPassword = (password) => bcrypt.hash(password, 12);
 
-/** Creates a person together with their starter categories */
+/** Creates a person together with their starter categories: both are saved, or neither */
 export const createUser = async ({ name, email, password, role = "member", mustChangePassword = true }) => {
   const passwordHash = await hashPassword(password);
-  const user = await User.create({ name, email, passwordHash, role, mustChangePassword });
+  const user = new User({ name, email, passwordHash, role, mustChangePassword });
+  const categories = STARTER_CATEGORIES.map(([categoryName, type, icon]) => ({
+    userId: user._id, name: categoryName, type, icon,
+  }));
 
-  await Category.insertMany(
-    STARTER_CATEGORIES.map(([categoryName, type, icon]) => ({ userId: user._id, name: categoryName, type, icon }))
-  );
+  await mongoose.connection.transaction(async (session) => {
+    await user.save({ session });
+    await Category.insertMany(categories, { session });
+  });
   return user;
 };

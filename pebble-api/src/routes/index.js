@@ -3,6 +3,7 @@ import { hasOwnPassword, isAuthenticated } from "../middlewares/auth.js";
 import accountRoutes from "./accountRoutes.js";
 import authRoutes from "./authRoutes.js";
 import categoryRoutes from "./categoryRoutes.js";
+import friendRoutes from "./friendRoutes.js";
 import reportRoutes from "./reportRoutes.js";
 import transactionRoutes from "./transactionRoutes.js";
 
@@ -12,6 +13,7 @@ router.use("/auth", authRoutes);
 
 // Everything below needs a login and a password the person chose themselves
 router.use(isAuthenticated, hasOwnPassword);
+router.use("/friends", friendRoutes);
 router.use("/accounts", accountRoutes);
 router.use("/categories", categoryRoutes);
 router.use("/transactions", transactionRoutes);
