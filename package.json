@@ -1,0 +1,14 @@
+{
+  "name": "pebble",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n API,ADMIN -c cyan,green \"pnpm dev:api\" \"pnpm dev:admin\"",
+    "dev:api": "pnpm --dir pebble-api dev",
+    "dev:admin": "pnpm --dir pebble-admin dev",
+    "install:all": "pnpm --dir pebble-api install && pnpm --dir pebble-admin install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
