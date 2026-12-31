@@ -1,8 +1,8 @@
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import AmountField from "../components/ui/AmountField.jsx";
+import BackHeader from "../components/ui/BackHeader.jsx";
 import Button from "../components/ui/Button.jsx";
 import Field from "../components/ui/Field.jsx";
 import KindSelect from "../components/ui/KindSelect.jsx";
@@ -68,7 +68,7 @@ function Form({ account }) {
           {!account.isArchived && <p className="text-[13px] text-muted">Archiving hides an empty account. Its entries stay, and you can open it again.</p>}
         </>
       )}
-      {isDefault && <p className="text-[13px] text-muted">This is your default account, so it can't be archived.</p>}
+      {isDefault && <p className="text-[13px] text-muted">This is your default account, so it can't be archived. You can choose another one in Settings.</p>}
     </form>
   );
 }
@@ -85,12 +85,7 @@ export default function AccountForm() {
 
   return (
     <div className="flex flex-col gap-4 lg:max-w-md">
-      <header className="flex items-center gap-2">
-        <Link to="/accounts" aria-label="Back to Accounts" className="flex size-11 items-center justify-center rounded-full bg-white">
-          <ArrowLeft className="size-[22px]" aria-hidden="true" />
-        </Link>
-        <h1 className="text-[26px] font-extrabold tracking-tight">{id ? "Edit account" : "New account"}</h1>
-      </header>
+      <BackHeader title={id ? "Edit account" : "New account"} to="/accounts" backName="Accounts" />
       {id && error && <p role="alert" className="font-semibold text-warn">{error}</p>}
       {id && !account && !error && <p className="text-muted">{loading ? "Loading..." : "Account not found."}</p>}
       {(!id || account) && <Form key={id} account={account} />}

@@ -1,8 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { EntryDetails } from "../components/EntryRow.jsx";
+import BackHeader from "../components/ui/BackHeader.jsx";
 import useAccountStore from "../store/accountStore.js";
 import useCategoryStore from "../store/categoryStore.js";
 import useTransactionStore from "../store/transactionStore.js";
@@ -35,12 +34,7 @@ export default function Archive() {
 
   return (
     <div className="flex flex-col gap-3 lg:max-w-2xl">
-      <header className="flex items-center gap-2">
-        <Link to="/history" aria-label="Back to History" className="flex size-11 items-center justify-center rounded-full bg-white">
-          <ArrowLeft className="size-[22px]" aria-hidden="true" />
-        </Link>
-        <h1 className="text-[26px] font-extrabold tracking-tight">Deleted entries</h1>
-      </header>
+      <BackHeader title="Deleted entries" to="/history" backName="History" />
       <p className="text-muted">These don't count in your balances. Restore one to put it back.</p>
 
       {archiveError && <p role="alert" className="font-semibold text-warn">{archiveError}</p>}

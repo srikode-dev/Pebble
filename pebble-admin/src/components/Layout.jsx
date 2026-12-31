@@ -1,4 +1,4 @@
-import { ChartColumn, CreditCard, House, List, Plus } from "lucide-react";
+import { ChartColumn, CreditCard, House, List, Plus, Settings } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import PebbleLogo from "./ui/PebbleLogo.jsx";
 
@@ -6,6 +6,7 @@ const HOME = { to: "/", label: "Home", Icon: House };
 const HISTORY = { to: "/history", label: "History", Icon: List };
 const ACCOUNTS = { to: "/accounts", label: "Accounts", Icon: CreditCard };
 const REPORTS = { to: "/reports", label: "Reports", Icon: ChartColumn };
+const SETTINGS = { to: "/settings", label: "Settings", Icon: Settings };
 
 function BottomLink({ to, label, Icon }) {
   return (
@@ -51,6 +52,7 @@ export default function Layout() {
         <Link to="/add" className="mt-3 flex h-13 items-center justify-center gap-2 rounded-full bg-amber font-extrabold">
           <Plus className="size-5" aria-hidden="true" /> Add entry
         </Link>
+        <div className="mt-auto"><SideLink {...SETTINGS} /></div>
       </nav>
 
       <main className="mx-auto w-full max-w-md px-5 pt-5 pb-44 lg:max-w-5xl lg:px-9 lg:pt-7">

@@ -15,6 +15,24 @@ const useCategoryStore = create((set) => ({
       set({ loading: false, error: errorMessage(error) });
     }
   },
+
+  createCategory: async (category) => {
+    try {
+      await axiosInstance.post("/categories", category);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: errorMessage(error) };
+    }
+  },
+
+  updateCategory: async (id, changes) => {
+    try {
+      await axiosInstance.patch(`/categories/${id}`, changes);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: errorMessage(error) };
+    }
+  },
 }));
 
 export default useCategoryStore;

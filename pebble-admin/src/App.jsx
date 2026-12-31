@@ -7,11 +7,13 @@ import AccountForm from "./pages/AccountForm.jsx";
 import Accounts from "./pages/Accounts.jsx";
 import AddEntry from "./pages/AddEntry.jsx";
 import Archive from "./pages/Archive.jsx";
-import ComingSoon from "./pages/ComingSoon.jsx";
+import CategoryForm from "./pages/CategoryForm.jsx";
+import Friends from "./pages/Friends.jsx";
 import History from "./pages/History.jsx";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import SetPassword from "./pages/SetPassword.jsx";
+import Settings from "./pages/Settings.jsx";
 import Setup from "./pages/Setup.jsx";
 
 // The chart library is large, so it is only loaded when Reports is opened
@@ -44,7 +46,10 @@ export default function App() {
           <Route path="/accounts/new" element={<AccountForm />} />
           <Route path="/accounts/:id" element={<AccountForm />} />
           <Route path="/reports" element={<Suspense fallback={<p className="text-muted">Loading...</p>}><Reports /></Suspense>} />
-          <Route path="/settings" element={<ComingSoon title="Settings" />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/categories/new" element={<CategoryForm />} />
+          <Route path="/settings/categories/:id" element={<CategoryForm />} />
+          <Route path="/settings/friends" element={<Friends />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

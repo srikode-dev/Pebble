@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import Button from "../components/ui/Button.jsx";
 import Field from "../components/ui/Field.jsx";
 import PebbleLogo from "../components/ui/PebbleLogo.jsx";
@@ -26,8 +27,9 @@ export default function SetPassword() {
     const result = await changePassword(form.get("currentPassword"), form.get("newPassword"));
     setSaving(false);
     // ProtectedRoute sends new people on to the setup page
-    if (result.success) navigate("/", { replace: true });
-    else setError(result.message);
+    if (!result.success) return setError(result.message);
+    toast.success("Password saved");
+    navigate(isFirstTime ? "/" : "/settings", { replace: true });
   };
 
   return (

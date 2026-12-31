@@ -41,6 +41,17 @@ const useAuthStore = create((set) => ({
     set({ user: data.user });
   },
 
+  setDefaultAccount: async (defaultAccountId) => {
+    try {
+      const { data } = await axiosInstance.patch("/auth/me", { defaultAccountId });
+      localStorage.setItem("pebble_user", JSON.stringify(data.user));
+      set({ user: data.user });
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: errorMessage(error) };
+    }
+  },
+
   logout: () => {
     localStorage.removeItem("pebble_token");
     localStorage.removeItem("pebble_user");

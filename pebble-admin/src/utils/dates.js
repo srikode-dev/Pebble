@@ -7,6 +7,9 @@ export const today = () => toDateText(new Date());
 export const currentMonth = () => today().slice(0, 7);
 export const yesterday = () => toDateText(new Date(Date.now() - 24 * 60 * 60 * 1000));
 
+/** A moment from the API, such as "2027-01-13T19:00:00.000Z", becomes its day in India: "2027-01-14" */
+export const timeToDate = (time) => toDateText(new Date(time));
+
 const show = (dateText, options) =>
   new Date(`${dateText}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", ...options });
 

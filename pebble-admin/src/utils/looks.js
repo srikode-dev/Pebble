@@ -28,5 +28,7 @@ const ACCOUNT_LOOKS = {
   cash: { Icon: Wallet, className: "bg-sand", hint: "In your wallet" },
 };
 
+export const CATEGORY_ICONS = Object.keys(CATEGORY_LOOKS);
+
 export const categoryLook = (icon) => CATEGORY_LOOKS[icon] || CATEGORY_LOOKS.other;
 export const accountLook = (type) => ACCOUNT_LOOKS[type] || ACCOUNT_LOOKS.daily;
