@@ -9,12 +9,12 @@ const TRANSFER_LOOK = { Icon: ArrowLeftRight, className: "bg-stone text-[#3c433f
 export default function EntryRow({ entry, accounts, categories }) {
   const accountName = (id) => accounts.find((account) => (account._id || account.id) === id)?.name ?? "";
   const category = categories.find((item) => item._id === entry.categoryId);
+  const categoryName = category?.name ?? ""; // empty while the categories are still loading
   const from = accountName(entry.accountId);
   const isTransfer = entry.type === "transfer";
 
   const { Icon, className } = isTransfer ? TRANSFER_LOOK : categoryLook(category?.icon);
   const title = entry.note || (isTransfer ? `${from} to ${accountName(entry.toAccountId)}` : categoryName);
-  const categoryName = category?.name ?? ""; // empty while the categories are still loading
   const detail = {
     expense: `${categoryName}, from ${from}`,
     income: `${categoryName}, into ${from}`,
