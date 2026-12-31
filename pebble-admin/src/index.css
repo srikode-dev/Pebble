@@ -10,6 +10,7 @@
   --color-ink: #1e2624; /* text, bottom bar */
   --color-muted: #59625d; /* secondary text */
   --color-river: #1d5652; /* main colour */
+  --color-tide: #6a9a94; /* lighter bars in charts, still clear on white */
   --color-amber: #f2c879; /* add button, today */
   --color-warn: #b4400f; /* near a limit, errors */
   --color-income: #2c5633;

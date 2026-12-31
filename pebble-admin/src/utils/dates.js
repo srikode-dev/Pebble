@@ -13,6 +13,9 @@ const show = (dateText, options) =>
 /** "2027-01-14" -> "Thu, 14 Jan" */
 export const shortDate = (dateText) => show(dateText, { weekday: "short", day: "numeric", month: "short" });
 
+/** "2027-01-14" -> "14 Jan" */
+export const dayAndMonth = (dateText) => show(dateText, { day: "numeric", month: "short" });
+
 /** "Thu, 14 Jan", or "Today" / "Yesterday" */
 export const dayLabel = (dateText) => {
   if (dateText === today()) return "Today";
@@ -30,11 +33,14 @@ export const shiftMonth = (month, change) => {
 export const lastDayLabel = (month) => {
   const [year, monthNumber] = month.split("-").map(Number);
   const lastDay = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
-  return show(lastDay, { day: "numeric", month: "short" });
+  return dayAndMonth(lastDay);
 };
 
 /** "2027-01" -> "January 2027" */
 export const monthAndYear = (month) => show(`${month}-01`, { month: "long", year: "numeric" });
+
+/** "2027-01" -> "Jan" */
+export const shortMonth = (month) => show(`${month}-01`, { month: "short" });
 
 /** "2027-01" -> "January" */
 export const monthName = (month) => show(`${month}-01`, { month: "long" });

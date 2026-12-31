@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import Layout from "./components/Layout.jsx";
@@ -12,6 +13,9 @@ import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import SetPassword from "./pages/SetPassword.jsx";
 import Setup from "./pages/Setup.jsx";
+
+// The chart library is large, so it is only loaded when Reports is opened
+const Reports = lazy(() => import("./pages/Reports.jsx"));
 
 const TOAST_OFFSET = { bottom: "calc(6.25rem + env(safe-area-inset-bottom))" };
 
@@ -39,7 +43,7 @@ export default function App() {
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/accounts/new" element={<AccountForm />} />
           <Route path="/accounts/:id" element={<AccountForm />} />
-          <Route path="/reports" element={<ComingSoon title="Reports" />} />
+          <Route path="/reports" element={<Suspense fallback={<p className="text-muted">Loading...</p>}><Reports /></Suspense>} />
           <Route path="/settings" element={<ComingSoon title="Settings" />} />
         </Route>
 
