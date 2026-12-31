@@ -14,3 +14,6 @@ export const CLIENT_URLS = (process.env.CLIENT_URLS || "")
 if (!MONGO_URI || !JWT_SECRET) {
   throw new Error("MONGO_URI and JWT_SECRET must be set in the .env file");
 }
+
+// A short secret can be guessed, and then anyone could make their own login token
+if (JWT_SECRET.length < 32) throw new Error("JWT_SECRET must have at least 32 characters");
