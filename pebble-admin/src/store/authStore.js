@@ -1,0 +1,51 @@
+import { create } from "zustand";
+import axiosInstance, { errorMessage } from "../api/axiosInstance.js";
+
+const saveSession = ({ token, user }) => {
+  localStorage.setItem("pebble_token", token);
+  localStorage.setItem("pebble_user", JSON.stringify(user));
+};
+
+const useAuthStore = create((set) => ({
+  user: JSON.parse(localStorage.getItem("pebble_user")),
+  loading: false,
+
+  login: async (email, password) => {
+    set({ loading: true });
+    try {
+      const { data } = await axiosInstance.post("/auth/login", { email, password });
+      saveSession(data);
+      set({ user: data.user, loading: false });
+      return { success: true };
+    } catch (error) {
+      set({ loading: false });
+      return { success: false, message: errorMessage(error) };
+    }
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    try {
+      const { data } = await axiosInstance.post("/auth/change-password", { currentPassword, newPassword });
+      saveSession(data); // the old token stopped working, so keep the new one
+      set({ user: data.user });
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: errorMessage(error) };
+    }
+  },
+
+  /** Gets the latest user, for example after the first account became the default */
+  refreshUser: async () => {
+    const { data } = await axiosInstance.get("/auth/me");
+    localStorage.setItem("pebble_user", JSON.stringify(data.user));
+    set({ user: data.user });
+  },
+
+  logout: () => {
+    localStorage.removeItem("pebble_token");
+    localStorage.removeItem("pebble_user");
+    window.location.href = "/login"; // a full reload also clears the money data from memory
+  },
+}));
+
+export default useAuthStore;
