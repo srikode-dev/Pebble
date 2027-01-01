@@ -26,10 +26,10 @@ export const stopTestApp = async () => {
 };
 
 /** call("POST", "/accounts", { token, body }) gives { status, body } */
-export const call = async (method, path, { token, body } = {}) => {
+export const call = async (method, path, { token, body, headers = {} } = {}) => {
   const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1${path}`, {
     method,
-    headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
+    headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }), ...headers },
     body: body && JSON.stringify(body),
   });
   return { status: response.status, body: await response.json() };

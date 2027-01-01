@@ -6,6 +6,8 @@ const saveSession = ({ token, user }) => {
   localStorage.setItem("pebble_user", JSON.stringify(user));
 };
 
+let refreshInFlight = null;
+
 const useAuthStore = create((set) => ({
   user: JSON.parse(localStorage.getItem("pebble_user")),
   loading: false,
@@ -35,10 +37,18 @@ const useAuthStore = create((set) => ({
   },
 
   /** Gets the latest user, for example after the first account became the default */
-  refreshUser: async () => {
-    const { data } = await axiosInstance.get("/auth/me");
-    localStorage.setItem("pebble_user", JSON.stringify(data.user));
-    set({ user: data.user });
+  refreshUser: () => {
+    if (refreshInFlight) return refreshInFlight;
+    refreshInFlight = axiosInstance
+      .get("/auth/me")
+      .then(({ data }) => {
+        localStorage.setItem("pebble_user", JSON.stringify(data.user));
+        set({ user: data.user });
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+    return refreshInFlight;
   },
 
   setDefaultAccount: async (defaultAccountId) => {

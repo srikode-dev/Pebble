@@ -3,7 +3,7 @@ import connectDb from "./src/config/db.js";
 import logger from "./src/config/logger.js";
 import { NODE_ENV, PORT } from "./src/config/envConfig.js";
 
-connectDb();
+connectDb().catch(() => {});
 
 // Vercel starts the server by itself. Everywhere else we start it here.
 if (process.env.VERCEL !== "1") {

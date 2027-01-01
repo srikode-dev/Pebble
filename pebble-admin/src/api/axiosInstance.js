@@ -1,4 +1,5 @@
 import axios from "axios";
+import { decryptPayload, encryptPayload, getCryptoSession } from "./payloadCrypto.js";
 
 const normalizeApiUrl = (raw) => {
   const url = raw?.trim().replace(/\/+$/, "");
@@ -14,21 +15,44 @@ if (import.meta.env.PROD && (!envApiUrl || isLocalUrl(envApiUrl))) {
   throw new Error("VITE_API_URL must be set to your live API URL in production");
 }
 
-const axiosInstance = axios.create({
-  baseURL: envApiUrl || "http://localhost:5000/api/v1",
-});
+const baseURL = envApiUrl || "http://localhost:5000/api/v1";
 
-// Send the login token with every request
-axiosInstance.interceptors.request.use((config) => {
+const axiosInstance = axios.create({ baseURL });
+
+// Send login token and encrypt request payloads with ephemeral ECDH + AES-256-GCM
+axiosInstance.interceptors.request.use(async (config) => {
   const token = localStorage.getItem("pebble_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
+
+  const session = await getCryptoSession(baseURL);
+  if (session) {
+    config._cryptoKey = session.aesKey;
+    config.headers["X-Pebble-Key"] = session.clientKeyHeader;
+    if (config.data !== undefined && !(config.data instanceof FormData)) {
+      config.data = { e: await encryptPayload(session.aesKey, config.data) };
+    }
+  }
   return config;
 });
 
-// Session ended: forget the login and go back to the login page
+// Decrypt responses (and error payloads), and redirect to /login if session ended
 axiosInstance.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  async (response) => {
+    const key = response.config?._cryptoKey;
+    if (key && response.data && typeof response.data.e === "string") {
+      response.data = await decryptPayload(key, response.data.e);
+    }
+    return response;
+  },
+  async (error) => {
+    const key = error.config?._cryptoKey;
+    if (key && error.response?.data && typeof error.response.data.e === "string") {
+      try {
+        error.response.data = await decryptPayload(key, error.response.data.e);
+      } catch {
+        // Leave original error payload if decryption fails
+      }
+    }
     if (error.response?.status === 401 && window.location.pathname !== "/login") {
       localStorage.removeItem("pebble_token");
       localStorage.removeItem("pebble_user");

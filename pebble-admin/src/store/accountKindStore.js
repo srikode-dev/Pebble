@@ -1,25 +1,37 @@
 import { create } from "zustand";
 import axiosInstance, { errorMessage } from "../api/axiosInstance.js";
 
-const useAccountKindStore = create((set) => ({
+let inFlight = null;
+
+const useAccountKindStore = create((set, get) => ({
   kinds: [],
+  loaded: false,
   loading: false,
   error: null,
 
-  fetchKinds: async () => {
+  fetchKinds: (force = false) => {
+    if (!force && (get().loaded || inFlight)) return inFlight ?? Promise.resolve();
+
     set({ loading: true, error: null });
-    try {
-      const { data } = await axiosInstance.get("/account-kinds");
-      set({ kinds: data.accountKinds, loading: false });
-    } catch (error) {
-      set({ loading: false, error: errorMessage(error) });
-    }
+    inFlight = axiosInstance
+      .get("/account-kinds")
+      .then(({ data }) => {
+        set({ kinds: data.accountKinds, loaded: true, loading: false });
+      })
+      .catch((error) => {
+        set({ loading: false, error: errorMessage(error) });
+      })
+      .finally(() => {
+        inFlight = null;
+      });
+
+    return inFlight;
   },
 
   createKind: async (kind) => {
     try {
       const { data } = await axiosInstance.post("/account-kinds", kind);
-      set((state) => ({ kinds: [...state.kinds, data.accountKind] }));
+      set((state) => ({ kinds: [...state.kinds, data.accountKind], loaded: true }));
       return { success: true, accountKind: data.accountKind };
     } catch (error) {
       return { success: false, message: errorMessage(error) };

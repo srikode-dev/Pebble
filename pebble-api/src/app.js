@@ -3,10 +3,13 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import corsOptions from "./config/cors.js";
+import connectDb from "./config/db.js";
 import { logStream } from "./config/logger.js";
-import { globalLimiter } from "./middlewares/rateLimiter.js";
 import errorHandler from "./middlewares/errorHandler.js";
+import payloadCrypto from "./middlewares/payloadCrypto.js";
+import { globalLimiter } from "./middlewares/rateLimiter.js";
 import router from "./routes/index.js";
+import { SERVER_PUBLIC_KEY } from "./utils/payloadCrypto.js";
 
 const app = express();
 
@@ -15,8 +18,9 @@ app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 app.use(morgan("tiny", { stream: logStream }));
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "32kb" }));
 app.use(globalLimiter);
 
 app.get("/", (req, res) => res.json({ success: true, message: "Pebble API is running" }));
@@ -26,7 +30,19 @@ app.use("/api/v1", (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
-app.use("/api/v1", router);
+
+// Public key for payload encryption (no database call required)
+app.get("/api/v1/security/key", (req, res) => {
+  res.json({ success: true, publicKey: SERVER_PUBLIC_KEY });
+});
+
+// Ensure MongoDB is connected on cold starts before handling API routes
+app.use("/api/v1", async (req, res, next) => {
+  await connectDb();
+  next();
+});
+
+app.use("/api/v1", payloadCrypto, router);
 
 app.use((req, res) => res.status(404).json({ success: false, message: "Route not found" }));
 app.use(errorHandler); // must stay last

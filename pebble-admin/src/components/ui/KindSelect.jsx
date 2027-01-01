@@ -16,8 +16,8 @@ export default function KindSelect({ value, onChange, disabled = false }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (kinds.length === 0) fetchKinds();
-  }, [kinds.length, fetchKinds]);
+    fetchKinds();
+  }, [fetchKinds]);
 
   const activeKinds = kinds.filter((item) => !item.isArchived || item.key === value);
   const options = (activeKinds.length

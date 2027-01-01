@@ -43,23 +43,23 @@ export default function Setup() {
     setError("");
     setSaving(true);
 
-    let fallbackDefaultId = null;
-    for (const { key, name, type, purpose, balance, isSaved, savedId } of cards) {
-      if (isSaved) {
-        if (!fallbackDefaultId && savedId) fallbackDefaultId = savedId;
-        continue; // saved in an earlier try, so don't create it twice
-      }
-      const result = await createAccount({ name, type, purpose, openingBalance: toPaise(balance), openingDate: today() });
-      if (!result.success) {
-        setError(`${name}: ${result.message}`);
-        setSaving(false);
-        return;
-      }
-      if (!fallbackDefaultId) fallbackDefaultId = result.account._id;
-      change(key, { isSaved: true, savedId: result.account._id });
-    }
-
     try {
+      let fallbackDefaultId = null;
+      for (const { key, name, type, purpose, balance, isSaved, savedId } of cards) {
+        if (isSaved) {
+          if (!fallbackDefaultId && savedId) fallbackDefaultId = savedId;
+          continue; // saved in an earlier try, so don't create it twice
+        }
+        const result = await createAccount({ name, type, purpose, openingBalance: toPaise(balance), openingDate: today() });
+        if (!result.success) {
+          setError(`${name}: ${result.message}`);
+          return;
+        }
+        const createdId = result.account?._id;
+        if (!fallbackDefaultId && createdId) fallbackDefaultId = createdId;
+        change(key, { isSaved: true, savedId: createdId });
+      }
+
       await refreshUser();
       // If no "daily" account was added, set the first created account as default so setup completes
       if (!useAuthStore.getState().user?.defaultAccountId && fallbackDefaultId) {
@@ -67,8 +67,9 @@ export default function Setup() {
       }
     } catch {
       setError("Your accounts are saved. Please try again to continue.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   return (

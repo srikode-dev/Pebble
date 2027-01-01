@@ -1,25 +1,38 @@
 import { create } from "zustand";
 import axiosInstance, { errorMessage } from "../api/axiosInstance.js";
 
-const useCategoryStore = create((set) => ({
+let inFlight = null;
+
+const useCategoryStore = create((set, get) => ({
   categories: [],
+  loaded: false,
   loading: true,
   error: null,
 
-  fetchCategories: async () => {
+  fetchCategories: (force = false) => {
+    if (!force && (get().loaded || inFlight)) return inFlight ?? Promise.resolve();
+
     set({ loading: true, error: null });
-    try {
-      const { data } = await axiosInstance.get("/categories");
-      set({ categories: data.categories, loading: false });
-    } catch (error) {
-      set({ loading: false, error: errorMessage(error) });
-    }
+    inFlight = axiosInstance
+      .get("/categories")
+      .then(({ data }) => {
+        set({ categories: data.categories, loaded: true, loading: false });
+      })
+      .catch((error) => {
+        set({ loading: false, error: errorMessage(error) });
+      })
+      .finally(() => {
+        inFlight = null;
+      });
+
+    return inFlight;
   },
 
   createCategory: async (category) => {
     try {
-      await axiosInstance.post("/categories", category);
-      return { success: true };
+      const { data } = await axiosInstance.post("/categories", category);
+      set((state) => ({ categories: [...state.categories, data.category], loaded: true }));
+      return { success: true, category: data.category };
     } catch (error) {
       return { success: false, message: errorMessage(error) };
     }
@@ -27,8 +40,11 @@ const useCategoryStore = create((set) => ({
 
   updateCategory: async (id, changes) => {
     try {
-      await axiosInstance.patch(`/categories/${id}`, changes);
-      return { success: true };
+      const { data } = await axiosInstance.patch(`/categories/${id}`, changes);
+      set((state) => ({
+        categories: state.categories.map((item) => (item._id === id ? data.category : item)),
+      }));
+      return { success: true, category: data.category };
     } catch (error) {
       return { success: false, message: errorMessage(error) };
     }
