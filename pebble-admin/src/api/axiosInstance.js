@@ -63,6 +63,10 @@ axiosInstance.interceptors.response.use(
 );
 
 /** The message to show when a request fails */
-export const errorMessage = (error) => error.response?.data?.message || "Can't reach the server. Please try again.";
+export const errorMessage = (error) => {
+  if (error.response?.data?.message) return error.response.data.message;
+  if (error.response) return "Something went wrong. Please try again.";
+  return "Can't reach the server. Please check your connection.";
+};
 
 export default axiosInstance;

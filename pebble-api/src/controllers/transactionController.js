@@ -3,10 +3,18 @@ import ArchivedTransaction from "../models/ArchivedTransaction.js";
 import Category from "../models/Category.js";
 import Transaction from "../models/Transaction.js";
 import { archiveEntry, restoreEntry } from "../services/archiveService.js";
+import { getAccountBalance } from "../services/balanceService.js";
 import { getNextCode } from "../services/transactionCodeService.js";
 import { currentMonth, firstDay, lastDay, today } from "../utils/dateHelper.js";
 import httpError from "../utils/httpError.js";
 import { listTransactionsSchema, paginationSchema, transactionSchema } from "../validators/moneyValidator.js";
+
+const plainRupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const paiseRupees = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2 });
+const formatMoney = (paise) => {
+  const rupees = Math.abs(paise) / 100;
+  return `${paise < 0 ? "−" : ""}₹${Number.isInteger(rupees) ? plainRupees.format(rupees) : paiseRupees.format(rupees)}`;
+};
 
 /** The account must belong to this person, be active, and already be open on that date */
 const checkAccount = async (userId, accountId, date) => {
@@ -14,18 +22,32 @@ const checkAccount = async (userId, accountId, date) => {
   if (!account) throw httpError(404, "Account not found");
   if (account.isArchived) throw httpError(400, `${account.name} is archived`);
   if (date < account.openingDate) throw httpError(400, `${account.name} starts on ${account.openingDate}`);
+  return account;
+};
+
+/** Expenses and transfers cannot spend or move more money than the account holds */
+const checkBalance = async (userId, account, amount, excludeId = null) => {
+  const available = await getAccountBalance(userId, account, excludeId);
+  if (amount > available) {
+    throw httpError(400, `Not enough money in ${account.name} (${formatMoney(Math.max(0, available))} available)`);
+  }
 };
 
 /** Checks the input. Returns the exact fields to save, and the name used in the entry's code. */
-const readEntry = async (userId, body) => {
+const readEntry = async (userId, body, excludeId = null) => {
   const entry = transactionSchema.parse(body);
   if (entry.date > today()) throw httpError(400, "Date can't be in the future");
-  await checkAccount(userId, entry.accountId, entry.date);
+  const account = await checkAccount(userId, entry.accountId, entry.date);
 
   if (entry.type === "transfer") {
     if (entry.accountId === entry.toAccountId) throw httpError(400, "Choose two different accounts");
     await checkAccount(userId, entry.toAccountId, entry.date);
+    await checkBalance(userId, account, entry.amount, excludeId);
     return { fields: { ...entry, categoryId: null }, codeName: "transfer" };
+  }
+
+  if (entry.type === "expense") {
+    await checkBalance(userId, account, entry.amount, excludeId);
   }
 
   const category = await Category.findOne({ _id: entry.categoryId, userId, type: entry.type });
@@ -100,7 +122,7 @@ export const createTransaction = async (req, res) => {
 export const updateTransaction = async (req, res) => {
   const transaction = await findEntry(req);
   await checkNotArchived(transaction);
-  const { fields } = await readEntry(req.user._id, req.body); // the code stays the same
+  const { fields } = await readEntry(req.user._id, req.body, transaction._id); // the code stays the same
   transaction.set(fields);
   await transaction.save();
   res.json({ success: true, transaction });
@@ -142,6 +164,10 @@ export const listArchive = async (req, res) => {
 export const restoreTransaction = async (req, res) => {
   const archived = await findEntry(req, ArchivedTransaction);
   await checkNotArchived(archived);
+  if (archived.type === "expense" || archived.type === "transfer") {
+    const account = await Account.findOne({ _id: archived.accountId, userId: req.user._id });
+    if (account) await checkBalance(req.user._id, account, archived.amount);
+  }
   await restoreEntry(req.user._id, archived._id);
   res.json({ success: true, transaction: await findEntry(req) });
 };

@@ -4,7 +4,7 @@ import { resolveAccountLook } from "../utils/looks.js";
 import { formatMoney } from "../utils/money.js";
 import Select from "./ui/Select.jsx";
 
-function AccountCard({ label, balanceWord, accounts, value, onChange, kinds }) {
+function AccountCard({ label, balanceWord, accounts, value, onChange, kinds, warn = false, availableBalance }) {
   const account = accounts.find(({ _id }) => _id === value);
   const options = accounts.map(({ _id, name, type, purpose, statement }) => {
     const { Icon, className, label: kindLabel } = resolveAccountLook(type, kinds);
@@ -18,17 +18,22 @@ function AccountCard({ label, balanceWord, accounts, value, onChange, kinds }) {
   });
 
   const look = resolveAccountLook(account?.type, kinds);
+  const shownBalance = availableBalance ?? account?.statement.closing ?? 0;
 
   return (
-    <div className={`flex flex-col gap-0.5 rounded-3xl border border-ink/[0.06] px-5 py-3.5 text-[13px] font-semibold transition-colors ${look.className}`}>
+    <div
+      className={`flex flex-col gap-0.5 rounded-3xl border px-5 py-3.5 text-[13px] font-semibold transition-colors ${look.className} ${
+        warn ? "border-warn ring-2 ring-warn/20" : "border-ink/[0.06]"
+      }`}
+    >
       <span className="flex items-center justify-between gap-2 text-ink/70">
         <span>{label}</span>
         {account && <span className="truncate rounded-full bg-white/60 px-2 py-0.5 text-[11px] font-bold">{account.purpose || look.label}</span>}
       </span>
       <Select ariaLabel={`${label} account`} value={value} onChange={onChange} options={options} variant="ghost" />
       {account && (
-        <span className="money-num text-ink/80">
-          {formatMoney(account.statement.closing)} {balanceWord}
+        <span className={`money-num ${warn ? "font-extrabold text-warn" : "text-ink/80"}`}>
+          {formatMoney(shownBalance)} {balanceWord}
         </span>
       )}
     </div>
@@ -36,7 +41,7 @@ function AccountCard({ label, balanceWord, accounts, value, onChange, kinds }) {
 }
 
 /** The two accounts of a transfer. They can never be the same: choosing the other one swaps them. */
-export default function TransferAccounts({ accounts, from, to, onChange }) {
+export default function TransferAccounts({ accounts, from, to, onChange, insufficient = false, availableFrom }) {
   const { kinds } = useAccountKindStore();
   const swap = () => onChange({ accountId: to, toAccountId: from });
   const chooseFrom = (id) => (id === to ? swap() : onChange({ accountId: id, toAccountId: to }));
@@ -46,7 +51,16 @@ export default function TransferAccounts({ accounts, from, to, onChange }) {
 
   return (
     <div className="relative flex flex-col gap-2">
-      <AccountCard label="From" balanceWord="available" accounts={accounts} value={from} onChange={chooseFrom} kinds={kinds} />
+      <AccountCard
+        label="From"
+        balanceWord="available"
+        accounts={accounts}
+        value={from}
+        onChange={chooseFrom}
+        kinds={kinds}
+        warn={insufficient}
+        availableBalance={availableFrom}
+      />
       <AccountCard label="To" balanceWord="now" accounts={accounts} value={to} onChange={chooseTo} kinds={kinds} />
       <button
         type="button"

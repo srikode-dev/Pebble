@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Account from "../models/Account.js";
 import Transaction from "../models/Transaction.js";
 import { firstDay, lastDay } from "../utils/dateHelper.js";
@@ -58,4 +59,24 @@ export const getMonthStatements = async (userId, month) => {
     const { opening, income, movedIn, movedOut, spent } = statement;
     return { ...account, statement: { ...statement, closing: opening + income + movedIn + movedOut + spent } };
   });
+};
+
+/** Current balance (in paise) of one account, optionally excluding an entry being edited */
+export const getAccountBalance = async (userId, account, excludeId = null) => {
+  const accountId = new mongoose.Types.ObjectId(account._id);
+  const match = {
+    userId,
+    $or: [{ accountId }, { toAccountId: accountId }],
+    ...(excludeId && { _id: { $ne: new mongoose.Types.ObjectId(excludeId) } }),
+  };
+
+  const [result] = await Transaction.aggregate([
+    { $match: match },
+    { $project: { lines: toLines } },
+    { $unwind: "$lines" },
+    { $match: { "lines.account": accountId } },
+    { $group: { _id: null, net: { $sum: "$lines.change" } } },
+  ]);
+
+  return account.openingBalance + (result?.net ?? 0);
 };

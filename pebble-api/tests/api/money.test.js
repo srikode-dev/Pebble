@@ -205,3 +205,39 @@ test("paginates transactions and filters by exact date and week/date range", asy
   const bad = await call("GET", "/transactions?from=2027-01-05&to=2027-01-01", { token });
   assert.equal(bad.status, 400);
 });
+
+test("blocks transfers and expenses exceeding available account balance", async () => {
+  const { token } = await addPerson("Manoj");
+  const start = { openingDate: today() };
+  const axis = await addAccount(token, { name: "AXIS", type: "salary", openingBalance: 0, ...start });
+  const boi = await addAccount(token, { name: "BOI", type: "daily", openingBalance: 50000, ...start });
+  const food = await findCategory(token, "Food");
+
+  // Cannot transfer or spend from ₹0 AXIS account
+  const zeroTransfer = await call("POST", "/transactions", {
+    token,
+    body: { type: "transfer", amount: 10000, accountId: axis, toAccountId: boi, date: today() },
+  });
+  assert.equal(zeroTransfer.status, 400);
+  assert.match(zeroTransfer.body.message, /Not enough money in AXIS \(₹0 available\)/);
+
+  const zeroExpense = await call("POST", "/transactions", {
+    token,
+    body: { type: "expense", amount: 10000, accountId: axis, categoryId: food, date: today() },
+  });
+  assert.equal(zeroExpense.status, 400);
+
+  // Can transfer within BOI's ₹500 balance, and edit it up to ₹500, but not ₹600
+  const transfer = await addEntry(token, { type: "transfer", amount: 30000, accountId: boi, toAccountId: axis, date: today() });
+  const overEdit = await call("PUT", `/transactions/${transfer._id}`, {
+    token,
+    body: { type: "transfer", amount: 60000, accountId: boi, toAccountId: axis, date: today() },
+  });
+  assert.equal(overEdit.status, 400);
+
+  const validEdit = await call("PUT", `/transactions/${transfer._id}`, {
+    token,
+    body: { type: "transfer", amount: 50000, accountId: boi, toAccountId: axis, date: today() },
+  });
+  assert.equal(validEdit.status, 200);
+});
