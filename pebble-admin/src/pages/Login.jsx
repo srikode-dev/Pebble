@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import ForgotPasswordPanel from "../components/ForgotPasswordPanel.jsx";
+import InstallAppCard from "../components/InstallAppCard.jsx";
 import Button from "../components/ui/Button.jsx";
 import Field from "../components/ui/Field.jsx";
 import PebbleLogo from "../components/ui/PebbleLogo.jsx";
@@ -60,6 +61,7 @@ export default function Login() {
           </form>
         )}
       </div>
+      <InstallAppCard compact />
     </main>
   );
 }

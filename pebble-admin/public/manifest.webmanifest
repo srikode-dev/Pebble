@@ -4,7 +4,9 @@
   "short_name": "Pebble",
   "description": "Small spends add up. See where yours go.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#F2F3F0",
   "theme_color": "#F2F3F0",
   "icons": [

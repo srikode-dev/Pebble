@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import InstallAppCard from "../components/InstallAppCard.jsx";
 import BackHeader from "../components/ui/BackHeader.jsx";
 import Button from "../components/ui/Button.jsx";
 import Select from "../components/ui/Select.jsx";
@@ -272,6 +273,7 @@ export default function Settings() {
           <CategoryList title="Income" categories={active.filter(({ type }) => type === "income")} />
           <AccountKindList kinds={kinds} />
           {archived.length > 0 && <CategoryList title="Archived categories" categories={archived} />}
+          <InstallAppCard />
           <Button look="quiet" onClick={logout}>Log out</Button>
         </div>
       </div>
