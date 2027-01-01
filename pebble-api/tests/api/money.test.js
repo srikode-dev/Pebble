@@ -124,3 +124,51 @@ test("an account with money, or the default one, can't be archived", async () =>
     assert.equal(answer.status, 400);
   }
 });
+
+test("supports salary, bills and holding accounts with custom purpose and transfers", async () => {
+  const { token } = await addPerson("Jaya");
+  const start = { openingDate: firstDay(lastMonth) };
+  const boi = await addAccount(token, { name: "Bank of India", type: "daily", purpose: "Daily spends", openingBalance: 0, ...start });
+  const axis = await addAccount(token, { name: "AXIS", type: "salary", purpose: "Salary account", openingBalance: 0, ...start });
+  const slice = await addAccount(token, { name: "Slice", type: "holding", purpose: "Daily returns (Temp)", openingBalance: 0, ...start });
+  const hdfc = await addAccount(token, { name: "HDFC", type: "bills", purpose: "Rent & fixed bills", openingBalance: 0, ...start });
+  const pay = await findCategory(token, "Salary", "income");
+
+  await addEntry(token, { type: "income", amount: 5000000, accountId: axis, categoryId: pay, date: today() });
+  await addEntry(token, { type: "transfer", amount: 1500000, accountId: axis, toAccountId: slice, date: today() });
+  await addEntry(token, { type: "transfer", amount: 1200000, accountId: axis, toAccountId: hdfc, date: today() });
+  await addEntry(token, { type: "transfer", amount: 1000000, accountId: axis, toAccountId: boi, date: today() });
+
+  const patched = await call("PATCH", `/accounts/${slice}`, { token, body: { type: "holding", purpose: "Rent park + returns" } });
+  assert.equal(patched.status, 200);
+  assert.equal(patched.body.account.purpose, "Rent park + returns");
+
+  const { body } = await call("GET", "/reports/dashboard", { token });
+  assert.equal(body.totalBalance, 5000000);
+  assert.equal(body.report.spent, 0);
+  assert.equal(body.accounts.find((a) => a.id === boi).balance, 1000000);
+  assert.equal(body.accounts.find((a) => a.id === slice).purpose, "Rent park + returns");
+});
+
+test("supports custom account kinds master and creating accounts with them", async () => {
+  const { token } = await addPerson("Kavya");
+  const list = await call("GET", "/account-kinds", { token });
+  assert.equal(list.status, 200);
+  assert.ok(list.body.accountKinds.length >= 6);
+
+  const created = await call("POST", "/account-kinds", {
+    token,
+    body: { name: "Daily Returns Pot", icon: "holding", hint: "Temporary high-yield hold" },
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.accountKind.key, "daily-returns-pot");
+
+  const accountId = await addAccount(token, {
+    name: "Slice",
+    type: created.body.accountKind.key,
+    openingBalance: 150000,
+    openingDate: today(),
+  });
+  const accounts = await call("GET", "/accounts", { token });
+  assert.equal(accounts.body.accounts.find((a) => a._id === accountId).type, "daily-returns-pot");
+});

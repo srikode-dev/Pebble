@@ -3,7 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import Layout from "./components/Layout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import { PageSkeleton } from "./components/ui/Skeleton.jsx";
 import AccountForm from "./pages/AccountForm.jsx";
+import AccountKindForm from "./pages/AccountKindForm.jsx";
 import Accounts from "./pages/Accounts.jsx";
 import AddEntry from "./pages/AddEntry.jsx";
 import Archive from "./pages/Archive.jsx";
@@ -27,7 +29,17 @@ export default function App() {
   return (
     <BrowserRouter>
       {/* Just above the bottom bar, so it never covers the buttons at the top of a page */}
-      <Toaster position="bottom-center" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
+      <Toaster
+        position="bottom-center"
+        offset={TOAST_OFFSET}
+        mobileOffset={TOAST_OFFSET}
+        toastOptions={{
+          classNames: {
+            toast: "!rounded-2xl !border !border-ink/10 !bg-ink !text-white !shadow-xl !font-sans !font-semibold",
+            actionButton: "!rounded-full !bg-amber !text-ink !font-bold",
+          },
+        }}
+      />
       <Routes>
         <Route path="/login" element={<Login />} />
 
@@ -45,8 +57,10 @@ export default function App() {
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/accounts/new" element={<AccountForm />} />
           <Route path="/accounts/:id" element={<AccountForm />} />
-          <Route path="/reports" element={<Suspense fallback={<p className="text-muted">Loading...</p>}><Reports /></Suspense>} />
+          <Route path="/reports" element={<Suspense fallback={<PageSkeleton />}><Reports /></Suspense>} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/account-kinds/new" element={<AccountKindForm />} />
+          <Route path="/settings/account-kinds/:id" element={<AccountKindForm />} />
           <Route path="/settings/categories/new" element={<CategoryForm />} />
           <Route path="/settings/categories/:id" element={<CategoryForm />} />
           <Route path="/settings/friends" element={<Friends />} />

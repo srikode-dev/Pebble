@@ -62,7 +62,7 @@ test("a new friend must choose a password before anything else opens", async () 
   await call("POST", "/friends", { token: owner.token, body });
   const login = await call("POST", "/auth/login", { body: { email: body.email, password: body.temporaryPassword } });
 
-  const paths = ["/accounts", "/categories", "/transactions", "/transactions/archive", "/reports/dashboard"];
+  const paths = ["/accounts", "/account-kinds", "/categories", "/transactions", "/transactions/archive", "/reports/dashboard"];
   const answers = await Promise.all(paths.map((path) => call("GET", path, { token: login.body.token })));
   assert.deepEqual(statuses(answers), [403]);
 });

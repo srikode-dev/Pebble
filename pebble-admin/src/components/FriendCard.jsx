@@ -41,9 +41,9 @@ export default function FriendCard({ friend, onReset }) {
   };
 
   return (
-    <article className="rounded-[28px] bg-white p-4">
+    <article className="surface-card p-4">
       <div className="flex items-center gap-3">
-        <span className={`pebble flex size-12 shrink-0 items-center justify-center font-extrabold ${isActive ? "bg-slate" : "bg-stone"}`} aria-hidden="true">
+        <span className={`pebble flex size-12 shrink-0 items-center justify-center font-extrabold ${isActive ? "bg-slate" : "bg-stone text-muted"}`} aria-hidden="true">
           {name[0].toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
@@ -56,7 +56,7 @@ export default function FriendCard({ friend, onReset }) {
           onClick={() => setOpen(open ? null : "menu")}
           aria-expanded={open !== null}
           aria-label={`Options for ${name}`}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mist"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mist transition-colors hover:bg-stone/70"
         >
           <Ellipsis className="size-[22px]" aria-hidden="true" />
         </button>
@@ -64,29 +64,47 @@ export default function FriendCard({ friend, onReset }) {
 
       {open === "menu" && (
         <div className="grid grid-cols-2 gap-2 pt-3">
-          <button type="button" disabled={saving} onClick={() => (isActive ? setOpen("pause") : setActive(true))} className="h-11 rounded-full bg-stone font-bold">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => (isActive ? setOpen("pause") : setActive(true))}
+            className="h-11 rounded-full bg-mist font-bold transition-colors hover:bg-stone/70"
+          >
             {isActive ? "Pause" : "Allow again"}
           </button>
-          <button type="button" disabled={saving} onClick={() => setOpen("reset")} className="h-11 rounded-full bg-stone font-bold">Reset password</button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setOpen("reset")}
+            className="h-11 rounded-full bg-mist font-bold transition-colors hover:bg-stone/70"
+          >
+            Reset password
+          </button>
         </div>
       )}
 
       {open === "pause" && (
         <div className="flex flex-col gap-3 pt-3">
-          <p>Pause {name}? They are logged out and can't log in. Their data stays safe, and you can allow them again.</p>
+          <p className="text-sm text-muted">Pause {name}? They are logged out and can't log in. Their data stays safe, and you can allow them again.</p>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" disabled={saving} onClick={() => setActive(false)} className="h-11 rounded-full bg-ink font-bold text-white">Yes, pause</button>
-            <button type="button" disabled={saving} onClick={() => setOpen(null)} className="h-11 rounded-full bg-stone font-bold">Cancel</button>
+            <button type="button" disabled={saving} onClick={() => setActive(false)} className="h-11 rounded-full bg-ink font-bold text-white transition-opacity hover:opacity-90">
+              Yes, pause
+            </button>
+            <button type="button" disabled={saving} onClick={() => setOpen(null)} className="h-11 rounded-full bg-mist font-bold transition-colors hover:bg-stone/70">
+              Cancel
+            </button>
           </div>
         </div>
       )}
 
       {open === "reset" && (
         <form onSubmit={handleReset} className="flex flex-col gap-3 pt-3">
-          <p>Reset the password of {name}? They are logged out everywhere and need the new temporary password.</p>
+          <p className="text-sm text-muted">Reset the password of {name}? They are logged out everywhere and need the new temporary password.</p>
           <TemporaryPasswordField value={password} onChange={setPassword} />
           <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Yes, reset password"}</Button>
-          <button type="button" disabled={saving} onClick={() => setOpen(null)} className="h-11 font-bold">Cancel</button>
+          <button type="button" disabled={saving} onClick={() => setOpen(null)} className="h-11 rounded-full font-bold text-muted hover:text-ink">
+            Cancel
+          </button>
         </form>
       )}
     </article>

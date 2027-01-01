@@ -5,6 +5,7 @@ import AmountField from "../components/ui/AmountField.jsx";
 import BackHeader from "../components/ui/BackHeader.jsx";
 import Button from "../components/ui/Button.jsx";
 import Field from "../components/ui/Field.jsx";
+import { SkeletonBlock } from "../components/ui/Skeleton.jsx";
 import useCategoryStore from "../store/categoryStore.js";
 import { CATEGORY_ICONS, categoryLook } from "../utils/looks.js";
 import { toPaise, toRupeeText } from "../utils/money.js";
@@ -12,18 +13,21 @@ import { toPaise, toRupeeText } from "../utils/money.js";
 function IconPicker({ value, onChange }) {
   return (
     <fieldset>
-      <legend className="pb-1.5 text-[13px] font-semibold">Picture</legend>
+      <legend className="pb-2 text-[13px] font-semibold">Picture</legend>
       <div className="grid grid-cols-6 gap-2">
         {CATEGORY_ICONS.map((key) => {
           const { Icon, className } = categoryLook(key);
+          const isSelected = value === key;
           return (
             <button
               key={key}
               type="button"
               aria-label={key}
-              aria-pressed={value === key}
+              aria-pressed={isSelected}
               onClick={() => onChange(key)}
-              className={`pebble flex size-11 items-center justify-center ${value === key ? "bg-river text-white" : className}`}
+              className={`pebble flex size-11 items-center justify-center transition-all duration-150 active:scale-95 ${
+                isSelected ? "scale-105 bg-river text-white ring-4 ring-river/15" : `${className} hover:brightness-95`
+              }`}
             >
               <Icon className="size-[22px]" aria-hidden="true" />
             </button>
@@ -69,16 +73,18 @@ function Form({ category, categories }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="surface-card flex flex-col gap-4 p-5">
       {!category && (
-        <div className="grid grid-cols-2 rounded-full bg-stone p-1">
+        <div className="grid grid-cols-2 rounded-full bg-mist p-1">
           {["expense", "income"].map((type) => (
             <button
               key={type}
               type="button"
               aria-pressed={form.type === type}
               onClick={() => change({ type })}
-              className={`h-11 rounded-full font-bold capitalize ${form.type === type ? "bg-white" : "text-muted"}`}
+              className={`h-11 rounded-full font-bold capitalize transition-all duration-150 ${
+                form.type === type ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"
+              }`}
             >
               {type}
             </button>
@@ -93,7 +99,7 @@ function Form({ category, categories }) {
         </div>
       )}
       <IconPicker value={form.icon} onChange={(icon) => change({ icon })} />
-      {error && <p role="alert" className="font-semibold text-warn">{error}</p>}
+      {error && <p role="alert" className="rounded-2xl bg-warn/10 px-3.5 py-2.5 text-sm font-semibold text-warn">{error}</p>}
       <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
 
       {category && (
@@ -126,8 +132,8 @@ export default function CategoryForm() {
   return (
     <div className="flex flex-col gap-4 lg:max-w-md">
       <BackHeader title={id ? "Edit category" : "New category"} to="/settings" backName="Settings" />
-      {error && <p role="alert" className="font-semibold text-warn">{error}</p>}
-      {id && !category && !error && <p className="text-muted">{loading ? "Loading..." : "Category not found."}</p>}
+      {error && <p role="alert" className="rounded-2xl bg-warn/10 px-4 py-3 font-semibold text-warn">{error}</p>}
+      {id && !category && !error && (loading ? <SkeletonBlock className="h-72" /> : <p className="text-muted">Category not found.</p>)}
       {(!id || category) && <Form key={id} category={category} categories={categories} />}
     </div>
   );

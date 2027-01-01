@@ -10,6 +10,7 @@
   --color-ink: #1e2624; /* text, bottom bar */
   --color-muted: #59625d; /* secondary text */
   --color-river: #1d5652; /* main colour */
+  --color-river-deep: #133c39; /* hero gradient end */
   --color-tide: #6a9a94; /* lighter bars in charts, still clear on white */
   --color-amber: #f2c879; /* add button, today */
   --color-warn: #b4400f; /* near a limit, errors */
@@ -17,24 +18,92 @@
 
   /* accounts */
   --color-slate: #d5e1ea; /* daily */
+  --color-mint: #d3e6e2; /* salary */
+  --color-clay: #f2ded3; /* bills & rent */
+  --color-lilac: #e4dff0; /* temp holding */
   --color-moss: #d3e3d0; /* savings */
   --color-sand: #f0e2c4; /* cash */
 }
 
 @layer base {
-  body {
-    @apply bg-mist font-sans font-medium text-ink antialiased;
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(30, 38, 36, 0.22) transparent;
   }
+
+  body {
+    @apply bg-mist font-sans font-medium text-ink antialiased selection:bg-river/15 selection:text-river;
+  }
+
   button,
   a {
     @apply cursor-pointer;
   }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-river;
+  }
+
+  /* Sleek custom scrollbars for WebKit/Chromium browsers */
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(30, 38, 36, 0.18);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(30, 38, 36, 0.34);
   }
 }
 
 /* The uneven round shape used for icons and the add button */
 @utility pebble {
   border-radius: 52% 48% 55% 45% / 56% 52% 48% 44%;
+}
+
+/* Modern elevated card surface */
+@utility surface-card {
+  @apply rounded-[28px] border border-ink/[0.05] bg-white shadow-[0_2px_14px_rgba(30,38,36,0.04)];
+}
+
+/* Rich organic hero surface for primary balances */
+@utility hero-card {
+  background: linear-gradient(145deg, var(--color-river) 0%, #174945 55%, var(--color-river-deep) 100%);
+  box-shadow: 0 14px 32px -8px rgba(29, 86, 82, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+@utility money-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@utility animate-pop-in {
+  animation: pop-in 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }

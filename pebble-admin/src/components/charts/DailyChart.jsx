@@ -14,24 +14,26 @@ export default function DailyChart({ byDay }) {
   const data = byDay.map((day) => ({ ...day, rupees: day.spent / 100, fill: colorOf(day) }));
 
   return (
-    <section className="min-w-0 rounded-[28px] bg-white p-5">
+    <section className="surface-card min-w-0 p-5">
       <h2 className="text-lg font-extrabold tracking-tight">Spend per day</h2>
-      <div className="h-32 pt-3">
+      <div className="h-36 pt-3">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} barCategoryGap={1} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+          <BarChart data={data} barCategoryGap={2} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
             <YAxis hide domain={[0, "dataMax"]} />
             <Tooltip
               isAnimationActive={false}
               cursor={{ fill: "var(--color-mist)" }}
               content={<ChartTooltip title={({ date }) => dayAndMonth(date)} rows={({ spent }) => [["Spent", spent]]} />}
             />
-            <Bar dataKey="rupees" minPointSize={4} maxBarSize={20} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="rupees" minPointSize={4} maxBarSize={20} radius={[5, 5, 0, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="flex justify-between gap-2 pt-2 text-[13px] text-muted">
+      <p className="flex flex-wrap items-center justify-between gap-2 pt-2.5 text-[13px] text-muted">
         <span>{dayAndMonth(byDay[0].date)}</span>
-        <span className="font-bold text-river">Highest: {formatMoney(highest.spent)} on {dayAndMonth(highest.date)}</span>
+        <span className="money-num rounded-full bg-river/8 px-2.5 py-0.5 font-bold text-river">
+          Highest: {formatMoney(highest.spent)} on {dayAndMonth(highest.date)}
+        </span>
         <span>{byDay.length}</span>
       </p>
       <ChartTable heads={["Day", "Spent"]} rows={byDay.filter(({ spent }) => spent > 0).map(({ date, spent }) => [dayAndMonth(date), spent])} />

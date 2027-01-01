@@ -1,15 +1,35 @@
 import { z } from "zod";
 import { date, id, month, name, paise } from "./common.js";
 
+const accountType = z.string().trim().toLowerCase().min(1, "Choose a kind").max(40, "Kind is too long");
+const purpose = z.string().trim().max(40, "Purpose is too long");
+const kindIcon = z.enum(["daily", "salary", "bills", "holding", "savings", "cash", "other"]);
+
+export const createAccountKindSchema = z.object({
+  name,
+  icon: kindIcon.default("other"),
+  hint: purpose.default(""),
+});
+
+export const updateAccountKindSchema = z.object({
+  name: name.optional(),
+  icon: kindIcon.optional(),
+  hint: purpose.optional(),
+  isArchived: z.boolean().optional(),
+});
+
 export const createAccountSchema = z.object({
   name,
-  type: z.enum(["daily", "savings", "cash"]),
+  type: accountType,
+  purpose: purpose.default(""),
   openingBalance: paise,
   openingDate: date,
 });
 
 export const updateAccountSchema = z.object({
   name: name.optional(),
+  type: accountType.optional(),
+  purpose: purpose.optional(),
   openingBalance: paise.optional(),
   isArchived: z.boolean().optional(),
 });

@@ -25,14 +25,14 @@ export default function NumberPad({ value, onChange }) {
   }, [value, onChange]);
 
   return (
-    <div className="grid grid-cols-3 gap-0.5">
+    <div className="grid grid-cols-3 gap-1.5">
       {KEYS.map((key) => (
         <button
           key={key}
           type="button"
           aria-label={key === "delete" ? "Delete last digit" : undefined}
           onClick={() => onChange(pressKey(value, key))}
-          className="flex h-12 touch-manipulation items-center justify-center rounded-2xl text-2xl font-bold active:bg-mist"
+          className="money-num flex h-12 touch-manipulation items-center justify-center rounded-2xl bg-mist/75 text-2xl font-bold transition-all duration-100 hover:bg-stone/70 active:scale-95 active:bg-stone"
         >
           {key === "delete" ? <Delete className="size-6" aria-hidden="true" /> : key}
         </button>

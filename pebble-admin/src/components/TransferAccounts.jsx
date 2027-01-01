@@ -1,25 +1,43 @@
 import { ArrowDownUp } from "lucide-react";
-import { accountLook } from "../utils/looks.js";
+import useAccountKindStore from "../store/accountKindStore.js";
+import { resolveAccountLook } from "../utils/looks.js";
 import { formatMoney } from "../utils/money.js";
+import Select from "./ui/Select.jsx";
 
-function AccountCard({ label, balanceWord, accounts, value, onChange }) {
+function AccountCard({ label, balanceWord, accounts, value, onChange, kinds }) {
   const account = accounts.find(({ _id }) => _id === value);
+  const options = accounts.map(({ _id, name, type, purpose, statement }) => {
+    const { Icon, className, label: kindLabel } = resolveAccountLook(type, kinds);
+    return {
+      value: _id,
+      label: `${name} (${kindLabel})`,
+      hint: `${purpose ? `${purpose} · ` : ""}${formatMoney(statement.closing)}`,
+      Icon,
+      iconClass: className,
+    };
+  });
+
+  const look = resolveAccountLook(account?.type, kinds);
 
   return (
-    <label className={`flex flex-col rounded-3xl px-5 py-3 text-[13px] font-semibold ${accountLook(account?.type).className}`}>
-      {label}
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="-ml-1 h-9 w-[calc(100%-3.5rem)] truncate bg-transparent text-xl font-extrabold">
-        {accounts.map(({ _id, name }) => (
-          <option key={_id} value={_id}>{name}</option>
-        ))}
-      </select>
-      {account && <span>{formatMoney(account.statement.closing)} {balanceWord}</span>}
-    </label>
+    <div className={`flex flex-col gap-0.5 rounded-3xl border border-ink/[0.06] px-5 py-3.5 text-[13px] font-semibold transition-colors ${look.className}`}>
+      <span className="flex items-center justify-between gap-2 text-ink/70">
+        <span>{label}</span>
+        {account && <span className="truncate rounded-full bg-white/60 px-2 py-0.5 text-[11px] font-bold">{account.purpose || look.label}</span>}
+      </span>
+      <Select ariaLabel={`${label} account`} value={value} onChange={onChange} options={options} variant="ghost" />
+      {account && (
+        <span className="money-num text-ink/80">
+          {formatMoney(account.statement.closing)} {balanceWord}
+        </span>
+      )}
+    </div>
   );
 }
 
 /** The two accounts of a transfer. They can never be the same: choosing the other one swaps them. */
 export default function TransferAccounts({ accounts, from, to, onChange }) {
+  const { kinds } = useAccountKindStore();
   const swap = () => onChange({ accountId: to, toAccountId: from });
   const chooseFrom = (id) => (id === to ? swap() : onChange({ accountId: id, toAccountId: to }));
   const chooseTo = (id) => (id === from ? swap() : onChange({ accountId: from, toAccountId: id }));
@@ -28,13 +46,13 @@ export default function TransferAccounts({ accounts, from, to, onChange }) {
 
   return (
     <div className="relative flex flex-col gap-2">
-      <AccountCard label="From" balanceWord="available" accounts={accounts} value={from} onChange={chooseFrom} />
-      <AccountCard label="To" balanceWord="now" accounts={accounts} value={to} onChange={chooseTo} />
+      <AccountCard label="From" balanceWord="available" accounts={accounts} value={from} onChange={chooseFrom} kinds={kinds} />
+      <AccountCard label="To" balanceWord="now" accounts={accounts} value={to} onChange={chooseTo} kinds={kinds} />
       <button
         type="button"
         onClick={swap}
         aria-label="Swap accounts"
-        className="absolute top-1/2 right-5 flex size-12 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white bg-ink text-white"
+        className="absolute top-1/2 right-5 z-10 flex size-12 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white bg-ink text-white shadow-md transition-transform duration-150 hover:scale-105 active:scale-95"
       >
         <ArrowDownUp className="size-5" aria-hidden="true" />
       </button>

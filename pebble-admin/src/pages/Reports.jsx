@@ -1,8 +1,11 @@
 import { useEffect } from "react";
 import CategoryBars from "../components/CategoryBars.jsx";
+import CategoryChart from "../components/charts/CategoryChart.jsx";
 import DailyChart from "../components/charts/DailyChart.jsx";
+import PaceChart from "../components/charts/PaceChart.jsx";
 import TrendChart from "../components/charts/TrendChart.jsx";
 import MonthPicker from "../components/MonthPicker.jsx";
+import { SkeletonBlock } from "../components/ui/Skeleton.jsx";
 import useReportStore from "../store/reportStore.js";
 import { currentMonth, lastDayLabel, monthName } from "../utils/dates.js";
 import { formatMoney, formatRounded } from "../utils/money.js";
@@ -14,15 +17,17 @@ function SpentCard({ spent, income, title }) {
   const share = income > 0 ? Math.round((spent / income) * 100) : null; // no income yet: nothing to compare with
 
   return (
-    <section className="flex flex-col gap-2 rounded-[32px] bg-river px-[22px] py-5 text-white">
-      <h2 className="font-semibold">{title}</h2>
-      <p className={`${sizeFor(text, ["text-[56px]", "text-5xl", "text-[42px]", "text-[34px]"])} leading-none font-extrabold tracking-tighter`}>{text}</p>
+    <section className="hero-card flex flex-col gap-2.5 rounded-[32px] px-[22px] py-5.5 text-white">
+      <h2 className="text-[15px] font-semibold text-white/90">{title}</h2>
+      <p className={`money-num ${sizeFor(text, ["text-[56px]", "text-5xl", "text-[42px]", "text-[34px]"])} leading-none font-extrabold tracking-tighter`}>
+        {text}
+      </p>
       {share !== null && (
         <>
-          <span className="mt-1 h-3 overflow-hidden rounded-full bg-black/25">
-            <span className="block h-full rounded-full bg-white" style={{ width: `${Math.min(share, 100)}%` }} />
+          <span className="mt-1 h-2.5 overflow-hidden rounded-full bg-black/25">
+            <span className="block h-full rounded-full bg-white transition-all duration-300" style={{ width: `${Math.min(share, 100)}%` }} />
           </span>
-          <p className="text-[15px]">{share}% of your {formatMoney(income)} income</p>
+          <p className="money-num text-[14px] text-white/90">{share}% of your {formatMoney(income)} income</p>
         </>
       )}
     </section>
@@ -31,9 +36,9 @@ function SpentCard({ spent, income, title }) {
 
 function SmallCard({ label, amount, color }) {
   return (
-    <div className={`min-w-0 flex-1 rounded-3xl px-4 py-3.5 ${color}`}>
-      <p className="text-[13px] font-semibold">{label}</p>
-      <p className="text-[22px] font-extrabold tracking-tight">{amount}</p>
+    <div className={`min-w-0 flex-1 rounded-3xl border border-ink/[0.06] px-4 py-3.5 shadow-[0_2px_10px_rgba(30,38,36,0.04)] ${color}`}>
+      <p className="text-[13px] font-semibold text-ink/75">{label}</p>
+      <p className="money-num text-[22px] font-extrabold tracking-tight">{amount}</p>
     </div>
   );
 }
@@ -63,18 +68,23 @@ export default function Reports() {
   const second = report && secondCard(report);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3.5">
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-[28px] font-extrabold tracking-tight">Reports</h1>
         <MonthPicker month={month} onChange={setMonth} />
       </header>
 
-      {error && <p role="alert" className="font-semibold text-warn">{error}</p>}
-      {!report && !error && <p className="py-4 text-muted">Loading...</p>}
+      {error && <p role="alert" className="rounded-2xl bg-warn/10 px-4 py-3 font-semibold text-warn">{error}</p>}
+      {!report && !error && (
+        <div className="grid gap-3.5 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
+          <SkeletonBlock className="h-44" />
+          <SkeletonBlock className="h-64" />
+        </div>
+      )}
 
       {report && (
-        <div className="grid items-start gap-3 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-3">
+        <div className="grid items-start gap-3.5 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-3.5">
             <SpentCard spent={report.spent} income={report.income} title={isNow ? "Spent so far" : `Spent in ${monthName(month)}`} />
             {report.spent > 0 ? (
               <>
@@ -83,15 +93,19 @@ export default function Reports() {
                   {second && <SmallCard {...second} color="bg-sand" />}
                 </div>
                 <DailyChart byDay={report.byDay} />
+                <PaceChart byDay={report.byDay} income={report.income} month={month} />
               </>
             ) : (
-              <p className="rounded-[28px] bg-white p-5 text-muted">No spending in {monthName(month)}{isNow ? " yet" : ""}. Your charts appear here after the first expense.</p>
+              <p className="surface-card p-6 text-muted">
+                No spending in {monthName(month)}{isNow ? " yet" : ""}. Your charts appear here after the first expense.
+              </p>
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-3.5">
+            {report.spent > 0 && <CategoryChart byCategory={report.byCategory} totalSpent={report.spent} />}
             {report.byCategory.length > 0 && (
-              <section className="flex flex-col gap-4 rounded-[28px] bg-white p-5">
+              <section className="surface-card flex flex-col gap-4 p-5">
                 <h2 className="text-lg font-extrabold tracking-tight">Where it went</h2>
                 <CategoryBars byCategory={report.byCategory} showIcons isPast={!isNow} />
               </section>

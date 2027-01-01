@@ -6,6 +6,7 @@ import TemporaryPasswordField from "../components/TemporaryPasswordField.jsx";
 import BackHeader from "../components/ui/BackHeader.jsx";
 import Button from "../components/ui/Button.jsx";
 import Field from "../components/ui/Field.jsx";
+import { SkeletonBlock } from "../components/ui/Skeleton.jsx";
 import useAuthStore from "../store/authStore.js";
 import useFriendStore from "../store/friendStore.js";
 
@@ -30,12 +31,12 @@ function AddFriend({ onAdded }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 rounded-[28px] bg-white p-5">
+    <form onSubmit={handleSubmit} className="surface-card flex flex-col gap-3.5 p-5">
       <h2 className="text-lg font-extrabold tracking-tight">Add a friend</h2>
       <Field label="Name" value={form.name} onChange={(event) => change({ name: event.target.value })} maxLength={40} autoComplete="off" required />
       <Field label="Email" type="email" value={form.email} onChange={(event) => change({ email: event.target.value })} autoComplete="off" required />
       <TemporaryPasswordField value={form.temporaryPassword} onChange={(temporaryPassword) => change({ temporaryPassword })} />
-      {error && <p role="alert" className="font-semibold text-warn">{error}</p>}
+      {error && <p role="alert" className="rounded-2xl bg-warn/10 px-3.5 py-2.5 text-sm font-semibold text-warn">{error}</p>}
       <Button type="submit" disabled={saving}>{saving ? "Adding..." : "Add friend"}</Button>
       <p className="text-[13px] text-muted">They choose their own password at first login.</p>
     </form>
@@ -61,13 +62,13 @@ export default function Friends() {
   };
 
   return (
-    <div className="flex flex-col gap-3 lg:max-w-md">
+    <div className="flex flex-col gap-3.5 lg:max-w-md">
       <BackHeader title="Friends" to="/settings" backName="Settings" />
       <p className="text-muted">You manage their logins. The app never shows you their money.</p>
 
       {login && <ShareLogin login={login} onDone={() => setLogin(null)} />}
-      {error && <p role="alert" className="font-semibold text-warn">{error}</p>}
-      {!friends && !error && <p className="text-muted">Loading...</p>}
+      {error && <p role="alert" className="rounded-2xl bg-warn/10 px-4 py-3 font-semibold text-warn">{error}</p>}
+      {!friends && !error && <SkeletonBlock className="h-24" />}
       {friends?.map((friend) => <FriendCard key={friend.id} friend={friend} onReset={showLogin} />)}
       <AddFriend onAdded={showLogin} />
       <p className="px-1 text-[13px] text-muted">

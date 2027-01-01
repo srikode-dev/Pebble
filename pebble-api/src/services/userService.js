@@ -1,7 +1,9 @@
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
+import AccountKind from "../models/AccountKind.js";
 import Category from "../models/Category.js";
 import User from "../models/User.js";
+import { buildStarterAccountKinds } from "./accountKindService.js";
 
 const STARTER_CATEGORIES = [
   ["Food", "expense", "food"],
@@ -31,6 +33,7 @@ export const createUser = async ({ name, email, password, role = "member", mustC
   await mongoose.connection.transaction(async (session) => {
     await user.save({ session });
     await Category.insertMany(categories, { session });
+    await AccountKind.insertMany(buildStarterAccountKinds(user._id), { session });
   });
   return user;
 };

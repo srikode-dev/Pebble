@@ -17,7 +17,7 @@ export const getDashboard = async (req, res) => {
 
   const accounts = statements
     .filter((account) => !account.isArchived)
-    .map(({ _id, name, type, statement }) => ({ id: _id, name, type, balance: statement.closing }));
+    .map(({ _id, name, type, purpose, statement }) => ({ id: _id, name, type, purpose, balance: statement.closing }));
 
   const daily = accounts.find((account) => String(account.id) === String(req.user.defaultAccountId));
 

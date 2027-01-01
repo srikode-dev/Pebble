@@ -16,12 +16,14 @@ export default function ShareLogin({ login, onDone }) {
   };
 
   return (
-    <section role="status" className="flex flex-col gap-3 rounded-[28px] bg-moss p-5">
+    <section role="status" className="flex flex-col gap-3 rounded-[28px] border border-ink/[0.06] bg-moss p-5 shadow-sm">
       <h2 className="text-lg font-extrabold tracking-tight">Send this to {name}</h2>
-      <p className="rounded-2xl bg-white p-3.5 text-[15px] break-words whitespace-pre-line select-all">{message}</p>
+      <p className="rounded-2xl bg-white p-3.5 text-[15px] break-words whitespace-pre-line select-all shadow-[0_1px_2px_rgba(30,38,36,0.04)]">
+        {message}
+      </p>
       <p className="text-[13px]">Copy it now. The password can't be shown again.</p>
       <Button type="button" onClick={copy}>Copy</Button>
-      <button type="button" onClick={onDone} className="h-11 font-bold">Done</button>
+      <button type="button" onClick={onDone} className="h-11 rounded-full font-bold text-ink/80 hover:text-ink">Done</button>
     </section>
   );
 }

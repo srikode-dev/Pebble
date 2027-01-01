@@ -6,9 +6,24 @@ export default function TemporaryPasswordField({ value, onChange }) {
   return (
     <div className="flex items-end gap-2">
       <div className="min-w-0 flex-1">
-        <Field label="Temporary password" value={value} onChange={(event) => onChange(event.target.value)} minLength={8} autoComplete="off" autoCapitalize="none" spellCheck={false} required />
+        <Field
+          label="Temporary password"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          minLength={8}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+        />
       </div>
-      <button type="button" onClick={() => onChange(makeTemporaryPassword())} className="h-13 shrink-0 rounded-2xl bg-stone px-4 font-bold">Suggest</button>
+      <button
+        type="button"
+        onClick={() => onChange(makeTemporaryPassword())}
+        className="h-13 shrink-0 rounded-2xl border border-ink/[0.06] bg-mist px-4 font-bold transition-colors hover:bg-stone/70"
+      >
+        Suggest
+      </button>
     </div>
   );
 }

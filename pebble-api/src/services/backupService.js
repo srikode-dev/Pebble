@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Account from "../models/Account.js";
+import AccountKind from "../models/AccountKind.js";
 import ArchivedTransaction from "../models/ArchivedTransaction.js";
 import Category from "../models/Category.js";
 import Counter from "../models/Counter.js";
@@ -7,7 +8,7 @@ import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
 
 const { EJSON } = mongoose.mongo.BSON; // like JSON, but keeps ids and dates exact
-const MODELS = { User, Account, Category, Transaction, ArchivedTransaction, Counter };
+const MODELS = { User, AccountKind, Account, Category, Transaction, ArchivedTransaction, Counter };
 
 /** All data as text. Read in one transaction, so an entry saved meanwhile can't make it inconsistent. */
 export const createBackup = async () => {

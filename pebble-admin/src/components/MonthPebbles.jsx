@@ -1,4 +1,4 @@
-import { today } from "../utils/dates.js";
+import { dayAndMonth, today } from "../utils/dates.js";
 import { formatMoney } from "../utils/money.js";
 
 /** One pebble per day. More spending makes a bigger pebble. byDay: [{ date, spent }] */
@@ -19,12 +19,22 @@ export default function MonthPebbles({ byDay }) {
     : "No spending this month yet.";
 
   return (
-    <div role="img" aria-label={label} className="grid grid-cols-16 gap-y-1">
-      {byDay.map((day) => (
-        <span key={day.date} className="flex h-5 items-center justify-center">
-          <span className="pebble" style={pebbleStyle(day)} />
-        </span>
-      ))}
+    <div role="img" aria-label={label} className="grid grid-cols-16 gap-y-1 py-1">
+      {byDay.map((day) => {
+        const isToday = day.date === today();
+        return (
+          <span
+            key={day.date}
+            title={`${dayAndMonth(day.date)}: ${formatMoney(day.spent)}`}
+            className="flex h-5 items-center justify-center"
+          >
+            <span
+              className={`pebble transition-transform duration-150 ${isToday ? "ring-2 ring-amber/40" : ""}`}
+              style={pebbleStyle(day)}
+            />
+          </span>
+        );
+      })}
     </div>
   );
 }

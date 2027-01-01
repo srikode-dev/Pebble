@@ -33,17 +33,24 @@ export default function CategoryBars({ byCategory, showIcons = false, isPast = f
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <p className="flex justify-between gap-3 text-[15px]">
                 <span className="truncate font-bold">{name}</span>
-                <span className="shrink-0">
+                <span className="money-num shrink-0">
                   <span className="font-extrabold">{formatMoney(spent)}</span>
                   {monthlyLimit && <span className="text-[13px] text-muted"> of {formatMoney(monthlyLimit)}</span>}
                 </span>
               </p>
               {monthlyLimit && (
-                <span className="h-2 overflow-hidden rounded-full bg-stone">
-                  <span className={`block h-full rounded-full ${note ? "bg-warn" : "bg-river"}`} style={{ width: `${width}%` }} />
+                <span className="h-2.5 overflow-hidden rounded-full bg-mist">
+                  <span
+                    className={`block h-full rounded-full transition-all duration-300 ${note ? "bg-warn" : "bg-river"}`}
+                    style={{ width: `${width}%` }}
+                  />
                 </span>
               )}
-              {note && <p className="text-[13px] font-semibold text-warn">{note}</p>}
+              {note && (
+                <p className="inline-flex w-fit rounded-full bg-warn/10 px-2.5 py-0.5 text-xs font-bold text-warn">
+                  {note}
+                </p>
+              )}
             </div>
           </li>
         );
