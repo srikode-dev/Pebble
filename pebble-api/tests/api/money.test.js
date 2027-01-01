@@ -146,6 +146,8 @@ test("supports salary, bills and holding accounts with custom purpose and transf
   const { body } = await call("GET", "/reports/dashboard", { token });
   assert.equal(body.totalBalance, 5000000);
   assert.equal(body.report.spent, 0);
+  assert.equal(body.spentToday, 0);
+  assert.equal(body.dailyBudget, 10000);
   assert.equal(body.accounts.find((a) => a.id === boi).balance, 1000000);
   assert.equal(body.accounts.find((a) => a.id === slice).purpose, "Rent park + returns");
 });

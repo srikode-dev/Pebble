@@ -11,7 +11,7 @@ import useAuthStore from "../store/authStore.js";
 import useCategoryStore from "../store/categoryStore.js";
 import useFriendStore from "../store/friendStore.js";
 import { accountLook, categoryLook, resolveAccountLook } from "../utils/looks.js";
-import { formatMoney } from "../utils/money.js";
+import { formatMoney, toPaise, toRupeeText } from "../utils/money.js";
 
 const limitText = ({ type, monthlyLimit }) => {
   if (type === "income") return "";
@@ -143,6 +143,48 @@ function DefaultAccount({ kinds }) {
   );
 }
 
+function DailyBudget() {
+  const { user, updateProfile } = useAuthStore();
+  const [text, setText] = useState(toRupeeText(user.dailyBudget ?? 10000));
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const paise = toPaise(text);
+    if (paise <= 0) return toast.error("Enter a daily budget above ₹0");
+    setSaving(true);
+    const result = await updateProfile({ dailyBudget: paise });
+    setSaving(false);
+    if (result.success) toast.success("Daily budget updated");
+    else toast.error(result.message);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="flex min-h-14 items-center justify-between gap-3 py-1.5">
+      <label htmlFor="daily-budget-input" className="font-bold">
+        Daily budget
+        <span className="block text-[13px] font-medium text-muted">Home alert limit in ₹</span>
+      </label>
+      <span className="flex items-center gap-2">
+        <input
+          id="daily-budget-input"
+          inputMode="decimal"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          className="money-num h-10 w-24 rounded-full border border-ink/[0.08] bg-mist px-3 text-right text-sm font-bold focus:border-river focus:bg-white focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={saving}
+          className="h-10 rounded-full bg-river px-3.5 text-sm font-bold text-white transition-all hover:brightness-110 disabled:bg-stone disabled:text-muted"
+        >
+          {saving ? "..." : "Save"}
+        </button>
+      </span>
+    </form>
+  );
+}
+
 const peopleText = (friends) => (friends ? `${friends.length} ${friends.length === 1 ? "person" : "people"}` : "");
 
 export default function Settings() {
@@ -192,6 +234,7 @@ export default function Settings() {
 
           <section className="surface-card divide-y divide-mist px-4.5 py-1.5">
             <DefaultAccount kinds={kinds} />
+            <DailyBudget />
             {isOwner && <SettingLink to="/settings/friends" label="Friends" value={peopleText(friends)} />}
             <SettingLink to="/set-password" label="Change password" />
             <SettingLink to="/set-password?forgot=1" label="Forgot password" />

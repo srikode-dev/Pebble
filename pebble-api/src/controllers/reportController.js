@@ -20,12 +20,17 @@ export const getDashboard = async (req, res) => {
     .map(({ _id, name, type, purpose, statement }) => ({ id: _id, name, type, purpose, balance: statement.closing }));
 
   const daily = accounts.find((account) => String(account.id) === String(req.user.defaultAccountId));
+  const spentToday = todayEntries
+    .filter((entry) => entry.type === "expense")
+    .reduce((total, entry) => total + entry.amount, 0);
 
   res.json({
     success: true,
     today: today(),
     accounts,
     totalBalance: accounts.reduce((total, account) => total + account.balance, 0),
+    spentToday,
+    dailyBudget: req.user.dailyBudget ?? 10000,
     safeToSpend: getSafeToSpend(daily?.balance ?? 0),
     report,
     todayEntries,

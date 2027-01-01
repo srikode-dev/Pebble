@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema(
     mustChangePassword: { type: Boolean, default: true },
     tokenVersion: { type: Number, default: 0 }, // raising this logs the person out everywhere
     defaultAccountId: { type: mongoose.Schema.Types.ObjectId, ref: "Account", default: null },
+    dailyBudget: { type: Number, default: 10000 }, // ₹100 in paise
     lastLoginAt: { type: Date, default: null },
   },
   { timestamps: true }

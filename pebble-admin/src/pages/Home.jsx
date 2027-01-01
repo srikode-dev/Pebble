@@ -14,6 +14,40 @@ import { resolveAccountLook } from "../utils/looks.js";
 import { formatMoney, formatRounded } from "../utils/money.js";
 import { sizeFor } from "../utils/sizeFor.js";
 
+const DEFAULT_DAILY_BUDGET = 10000; // ₹100 in paise
+
+const dailyBudgetState = (spent, budget) => {
+  const ratio = budget > 0 ? spent / budget : 0;
+  const left = budget - spent;
+  const budgetText = formatMoney(budget);
+
+  if (spent > budget) {
+    return {
+      cardClass: "hero-over",
+      barClass: "bg-[#ffb4a8]",
+      pillClass: "bg-white/15 text-[#ffd9d3]",
+      statusText: `Over ${budgetText} limit by ${formatMoney(-left)}`,
+      width: 100,
+    };
+  }
+  if (ratio >= 0.8) {
+    return {
+      cardClass: "hero-close",
+      barClass: "bg-[#f7d06b]",
+      pillClass: "bg-white/15 text-[#fde7ae]",
+      statusText: left === 0 ? `At ${budgetText} limit` : `Close · ${formatMoney(left)} left of ${budgetText}`,
+      width: Math.min(100, ratio * 100),
+    };
+  }
+  return {
+    cardClass: "hero-safe",
+    barClass: "bg-[#7de0b6]",
+    pillClass: "bg-white/15 text-[#c7f6df]",
+    statusText: `Safe · ${formatMoney(left)} left of ${budgetText}`,
+    width: Math.min(100, ratio * 100),
+  };
+};
+
 export default function Home() {
   const { user, refreshUser } = useAuthStore();
   const { dashboard, error, fetchDashboard } = useReportStore();
@@ -34,10 +68,13 @@ export default function Home() {
   if (error) return <p role="alert" className="rounded-2xl bg-warn/10 px-4 py-3 font-semibold text-warn">{error}</p>;
   if (!dashboard) return <PageSkeleton />;
 
-  const { accounts, report, safeToSpend, todayEntries } = dashboard;
-  const spendText = formatRounded(safeToSpend.amount);
-  const defaultAccount = accounts.find((account) => account.id === user.defaultAccountId);
-  const defaultKind = defaultAccount ? resolveAccountLook(defaultAccount.type, kinds).label : "";
+  const { accounts, report, todayEntries } = dashboard;
+  const spentToday =
+    dashboard.spentToday ??
+    todayEntries.filter((entry) => entry.type === "expense").reduce((total, entry) => total + entry.amount, 0);
+  const dailyBudget = dashboard.dailyBudget ?? user.dailyBudget ?? DEFAULT_DAILY_BUDGET;
+  const spentText = formatMoney(spentToday);
+  const budgetUI = dailyBudgetState(spentToday, dailyBudget);
 
   return (
     <div className="flex flex-col gap-4">
@@ -56,21 +93,34 @@ export default function Home() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-4">
-          <section className="hero-card flex flex-col gap-2.5 rounded-[32px] px-[22px] py-5.5 text-white">
+          <section className={`${budgetUI.cardClass} flex flex-col gap-3 rounded-[32px] px-[22px] py-5.5 text-white transition-colors duration-300`}>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="min-w-0 truncate text-[15px] font-semibold text-white/90">
-                You can spend today
-                {defaultAccount && <span className="ml-1.5 text-xs font-medium text-[#c9dad6]">· {defaultAccount.name} ({defaultKind})</span>}
-              </h2>
-              <p className="shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-[#d7e5e2]">{shortDate(dashboard.today)}</p>
+              <h2 className="text-[15px] font-semibold text-white/90">Spent today</h2>
+              <p className="shrink-0 rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-semibold text-white/90">
+                {shortDate(dashboard.today)}
+              </p>
             </div>
-            <p className={`money-num ${sizeFor(spendText, ["text-[66px]", "text-[54px]", "text-[46px]", "text-[38px]"])} leading-none font-extrabold tracking-tighter`}>
-              {spendText}
-            </p>
+
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
+              <p className={`money-num ${sizeFor(spentText, ["text-[64px]", "text-[52px]", "text-[44px]", "text-[36px]"])} leading-none font-extrabold tracking-tighter`}>
+                {spentText}
+              </p>
+              <span className={`money-num rounded-full px-3 py-1 text-xs font-bold ${budgetUI.pillClass}`}>
+                {budgetUI.statusText}
+              </span>
+            </div>
+
+            <div className="h-2 overflow-hidden rounded-full bg-black/25">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${budgetUI.barClass}`}
+                style={{ width: `${budgetUI.width}%` }}
+              />
+            </div>
+
             <MonthPebbles byDay={report.byDay} />
-            <p className="flex flex-wrap justify-between gap-x-3 pt-0.5 text-[13px] font-semibold">
-              <span className="money-num">{formatMoney(report.spent)} spent so far</span>
-              <span className="text-[#c9dad6]">Bigger pebble, bigger day</span>
+            <p className="flex flex-wrap justify-between gap-x-3 text-[13px] font-semibold">
+              <span className="money-num">{formatMoney(report.spent)} spent this month</span>
+              <span className="text-white/75">Daily budget {formatMoney(dailyBudget)}</span>
             </p>
           </section>
 
