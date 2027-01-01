@@ -10,8 +10,15 @@ import { changePasswordSchema, loginSchema, updateMeSchema } from "../validators
 const DUMMY_HASH = await hashPassword("no-account-uses-this");
 
 // Only these fields ever leave the server
-const publicUser = ({ _id, name, email, role, mustChangePassword, defaultAccountId, dailyBudget }) => ({
-  id: _id, name, email, role, mustChangePassword, defaultAccountId, dailyBudget: dailyBudget ?? 10000,
+const publicUser = ({ _id, name, email, role, mustChangePassword, defaultAccountId, dailyBudget, reminderEnabled }) => ({
+  id: _id,
+  name,
+  email,
+  role,
+  mustChangePassword,
+  defaultAccountId,
+  dailyBudget: dailyBudget ?? 10000,
+  reminderEnabled: Boolean(reminderEnabled),
 });
 
 /** POST /auth/login */

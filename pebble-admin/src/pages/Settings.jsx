@@ -11,6 +11,8 @@ import useAccountStore from "../store/accountStore.js";
 import useAuthStore from "../store/authStore.js";
 import useCategoryStore from "../store/categoryStore.js";
 import useFriendStore from "../store/friendStore.js";
+import useInstallStore from "../store/installStore.js";
+import useReminderStore, { isPushSupported } from "../store/reminderStore.js";
 import { accountLook, categoryLook, resolveAccountLook } from "../utils/looks.js";
 import { formatMoney, toPaise, toRupeeText } from "../utils/money.js";
 
@@ -218,6 +220,66 @@ function DailyBudget() {
   );
 }
 
+function DailyReminder() {
+  const { user } = useAuthStore();
+  const { isIos, isInstalled } = useInstallStore();
+  const { saving, testing, enableReminder, disableReminder, sendTestReminder } = useReminderStore();
+  const enabled = Boolean(user.reminderEnabled);
+  const needsIosInstall = isIos && !isInstalled;
+  const supported = isPushSupported();
+
+  const toggle = async () => {
+    const result = enabled ? await disableReminder() : await enableReminder();
+    if (result.success) toast.success(enabled ? "9 PM reminder turned off" : "9 PM reminder enabled");
+    else toast.error(result.message);
+  };
+
+  const test = async () => {
+    const result = await sendTestReminder();
+    if (result.success) toast.success("Test notification sent");
+    else toast.error(result.message);
+  };
+
+  const hint = needsIosInstall
+    ? "Install to Home Screen first on iPhone"
+    : !supported
+      ? "Not supported in this browser"
+      : "Smart 9 PM nudge if nothing logged";
+
+  return (
+    <div className="flex min-h-13 items-center justify-between gap-3 py-1.5">
+      <span className="min-w-0 text-sm font-bold sm:text-base">
+        9 PM reminder
+        <span className="block truncate text-xs font-medium text-muted">{hint}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5">
+        {enabled && supported && (
+          <button
+            type="button"
+            disabled={testing || saving}
+            onClick={test}
+            className="h-9 rounded-full bg-mist px-3 text-xs font-bold text-river transition-colors hover:bg-stone/70 disabled:opacity-50"
+          >
+            {testing ? "..." : "Test"}
+          </button>
+        )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          disabled={saving || needsIosInstall || !supported}
+          onClick={toggle}
+          className={`h-9 rounded-full px-3.5 text-xs font-bold transition-all disabled:opacity-50 sm:text-sm ${
+            enabled ? "bg-river text-white" : "bg-mist text-ink hover:bg-stone/70"
+          }`}
+        >
+          {saving ? "..." : enabled ? "On" : "Off"}
+        </button>
+      </span>
+    </div>
+  );
+}
+
 const peopleText = (friends) => (friends ? `${friends.length} ${friends.length === 1 ? "person" : "people"}` : "");
 
 export default function Settings() {
@@ -255,6 +317,7 @@ export default function Settings() {
           <section className="surface-card divide-y divide-mist px-4 py-1 sm:px-4.5">
             <DefaultAccount kinds={kinds} />
             <DailyBudget />
+            <DailyReminder />
             {isOwner && <SettingLink to="/settings/friends" label="Friends" value={peopleText(friends)} />}
             <SettingLink to="/set-password" label="Change password" />
             <SettingLink to="/set-password?forgot=1" label="Forgot password" />

@@ -12,6 +12,11 @@ export const CLIENT_URLS = (process.env.CLIENT_URLS || "")
   .map((url) => url.trim().replace(/\/+$/, ""))
   .filter((url) => url && (NODE_ENV !== "production" || !isLocalOrigin(url)));
 
+export const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || "";
+export const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || "";
+export const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "mailto:admin@pebble.app";
+export const CRON_SECRET = process.env.CRON_SECRET || "";
+
 // Stop at once with a clear message instead of failing later in a confusing way
 if (!MONGO_URI || !JWT_SECRET) {
   throw new Error("MONGO_URI and JWT_SECRET must be set in the .env file");
