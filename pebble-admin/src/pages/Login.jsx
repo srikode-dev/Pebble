@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import ForgotPasswordPanel from "../components/ForgotPasswordPanel.jsx";
 import Button from "../components/ui/Button.jsx";
 import Field from "../components/ui/Field.jsx";
@@ -8,8 +8,9 @@ import useAuthStore from "../store/authStore.js";
 
 export default function Login() {
   const { user, login, loading } = useAuthStore();
+  const [params] = useSearchParams();
   const [error, setError] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(params.get("email") || "");
   const [showForgot, setShowForgot] = useState(false);
 
   if (user) return <Navigate to="/" replace />;
