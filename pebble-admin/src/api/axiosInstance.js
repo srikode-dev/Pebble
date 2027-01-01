@@ -1,7 +1,21 @@
 import axios from "axios";
 
+const normalizeApiUrl = (raw) => {
+  const url = raw?.trim().replace(/\/+$/, "");
+  if (!url) return "";
+  return url.endsWith("/api/v1") ? url : `${url}/api/v1`;
+};
+
+const isLocalUrl = (url) => /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(url);
+const envApiUrl = normalizeApiUrl(import.meta.env.VITE_API_URL);
+
+// Production builds must get the API URL from Vercel environment variables, never localhost
+if (import.meta.env.PROD && (!envApiUrl || isLocalUrl(envApiUrl))) {
+  throw new Error("VITE_API_URL must be set to your live API URL in production");
+}
+
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1",
+  baseURL: envApiUrl || "http://localhost:5000/api/v1",
 });
 
 // Send the login token with every request
