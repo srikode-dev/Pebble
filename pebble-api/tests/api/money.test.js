@@ -172,3 +172,36 @@ test("supports custom account kinds master and creating accounts with them", asy
   const accounts = await call("GET", "/accounts", { token });
   assert.equal(accounts.body.accounts.find((a) => a._id === accountId).type, "daily-returns-pot");
 });
+
+test("paginates transactions and filters by exact date and week/date range", async () => {
+  const { token } = await addPerson("Lata");
+  const start = { openingDate: "2026-12-01" };
+  const boi = await addAccount(token, { name: "BOI", type: "daily", openingBalance: 500000, ...start });
+  const food = await findCategory(token, "Food");
+
+  const dates = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"];
+  for (const date of dates) {
+    await addEntry(token, { type: "expense", amount: 10000, accountId: boi, categoryId: food, date });
+  }
+
+  // Page 1 of 2-item pages across cross-month week range
+  const page1 = await call("GET", "/transactions?from=2026-12-28&to=2027-01-01&page=1&limit=2", { token });
+  assert.equal(page1.status, 200);
+  assert.equal(page1.body.transactions.length, 2);
+  assert.deepEqual(page1.body.pagination, { page: 1, limit: 2, total: 5, totalPages: 3, hasMore: true });
+  assert.equal(page1.body.summary.spent, 50000);
+
+  const page3 = await call("GET", "/transactions?from=2026-12-28&to=2027-01-01&page=3&limit=2", { token });
+  assert.equal(page3.body.transactions.length, 1);
+  assert.equal(page3.body.pagination.hasMore, false);
+  assert.equal(page3.body.transactions[0].date, "2026-12-28");
+
+  // Single-date filter
+  const single = await call("GET", "/transactions?date=2026-12-30", { token });
+  assert.equal(single.body.transactions.length, 1);
+  assert.equal(single.body.transactions[0].date, "2026-12-30");
+
+  // Invalid reversed range
+  const bad = await call("GET", "/transactions?from=2027-01-05&to=2027-01-01", { token });
+  assert.equal(bad.status, 400);
+});

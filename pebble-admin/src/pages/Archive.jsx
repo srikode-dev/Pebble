@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { EntryDetails } from "../components/EntryRow.jsx";
 import BackHeader from "../components/ui/BackHeader.jsx";
+import Button from "../components/ui/Button.jsx";
 import { SkeletonBlock } from "../components/ui/Skeleton.jsx";
+import useAccountKindStore from "../store/accountKindStore.js";
 import useAccountStore from "../store/accountStore.js";
 import useCategoryStore from "../store/categoryStore.js";
 import useTransactionStore from "../store/transactionStore.js";
@@ -10,8 +12,9 @@ import { shortDate } from "../utils/dates.js";
 
 /** Deleted entries. Nothing is ever lost: each one can be put back. */
 export default function Archive() {
-  const { archive, archiveError, fetchArchive, restoreTransaction } = useTransactionStore();
+  const { archive, archivePagination, archiveError, loadingMoreArchive, fetchArchive, loadMoreArchive, restoreTransaction } = useTransactionStore();
   const { accounts, fetchAccounts } = useAccountStore();
+  const { fetchKinds } = useAccountKindStore();
   const { categories, fetchCategories } = useCategoryStore();
   const [restoringId, setRestoringId] = useState(null);
 
@@ -19,7 +22,8 @@ export default function Archive() {
     fetchArchive();
     fetchAccounts();
     fetchCategories();
-  }, [fetchArchive, fetchAccounts, fetchCategories]);
+    fetchKinds();
+  }, [fetchArchive, fetchAccounts, fetchCategories, fetchKinds]);
 
   const handleRestore = async (id) => {
     setRestoringId(id);
@@ -65,6 +69,12 @@ export default function Archive() {
           </div>
         </article>
       ))}
+
+      {archivePagination.hasMore && (
+        <Button look="quiet" onClick={loadMoreArchive} disabled={loadingMoreArchive}>
+          {loadingMoreArchive ? "Loading more..." : `Load more (${archive?.length ?? 0} of ${archivePagination.total})`}
+        </Button>
+      )}
     </div>
   );
 }

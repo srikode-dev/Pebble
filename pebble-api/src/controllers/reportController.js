@@ -12,7 +12,7 @@ export const getDashboard = async (req, res) => {
   const [statements, report, todayEntries] = await Promise.all([
     getMonthStatements(userId, month),
     getMonthReport(userId, month),
-    Transaction.find({ userId, date: today() }).sort({ createdAt: -1 }),
+    Transaction.find({ userId, date: today() }).sort({ createdAt: -1, _id: -1 }).limit(50).lean(),
   ]);
 
   const accounts = statements

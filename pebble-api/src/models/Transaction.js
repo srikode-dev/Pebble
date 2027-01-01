@@ -15,7 +15,7 @@ export const transactionFields = {
 
 const transactionSchema = new mongoose.Schema(transactionFields, { timestamps: true });
 
-transactionSchema.index({ userId: 1, date: -1 });
+transactionSchema.index({ userId: 1, date: -1, createdAt: -1, _id: -1 });
 transactionSchema.index({ userId: 1, code: 1 }, { unique: true });
 
 export default mongoose.model("Transaction", transactionSchema);

@@ -26,6 +26,22 @@ export const dayLabel = (dateText) => {
   return shortDate(dateText);
 };
 
+/** shiftDays("2027-01-01", -1) gives "2026-12-31" */
+export const shiftDays = (dateText, change) => {
+  const [year, month, day] = dateText.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + change)).toISOString().slice(0, 10);
+};
+
+/** Monday–Sunday week range around today, shifted by `weekOffset` weeks (0 = this week, -1 = last week) */
+export const weekRange = (weekOffset = 0) => {
+  const anchor = today();
+  const weekday = new Date(`${anchor}T00:00:00Z`).getUTCDay(); // 0 = Sun, 1 = Mon ...
+  const daysSinceMonday = (weekday + 6) % 7;
+  const from = shiftDays(anchor, -daysSinceMonday + weekOffset * 7);
+  const to = shiftDays(from, 6);
+  return { from, to, label: `${dayAndMonth(from)} – ${dayAndMonth(to)}` };
+};
+
 /** shiftMonth("2027-01", -1) gives "2026-12" */
 export const shiftMonth = (month, change) => {
   const [year, monthNumber] = month.split("-").map(Number);

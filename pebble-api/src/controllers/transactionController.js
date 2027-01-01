@@ -6,7 +6,7 @@ import { archiveEntry, restoreEntry } from "../services/archiveService.js";
 import { getNextCode } from "../services/transactionCodeService.js";
 import { currentMonth, firstDay, lastDay, today } from "../utils/dateHelper.js";
 import httpError from "../utils/httpError.js";
-import { listTransactionsSchema, transactionSchema } from "../validators/moneyValidator.js";
+import { listTransactionsSchema, paginationSchema, transactionSchema } from "../validators/moneyValidator.js";
 
 /** The account must belong to this person, be active, and already be open on that date */
 const checkAccount = async (userId, accountId, date) => {
@@ -46,16 +46,46 @@ const checkNotArchived = async ({ userId, accountId, toAccountId }) => {
   if (archived) throw httpError(400, `${archived.name} is archived`);
 };
 
-/** GET /transactions?month=2027-01&type=expense&accountId=...&categoryId=... */
+/** GET /transactions?month=2027-01&from=2027-01-01&to=2027-01-07&date=2027-01-14&page=1&limit=25 */
 export const listTransactions = async (req, res) => {
-  const { month, accountId, ...filters } = listTransactionsSchema.parse({ month: currentMonth(), ...req.query });
+  const { month, date, from, to, accountId, page, limit, ...filters } = listTransactionsSchema.parse(req.query);
+  if (from && to && from > to) throw httpError(400, "Start date can't be after end date");
 
-  const query = { ...filters, userId: req.user._id, date: { $gte: firstDay(month), $lte: lastDay(month) } };
+  const activeMonth = month || currentMonth();
+  let dateQuery;
+  if (date) dateQuery = date;
+  else if (from || to) dateQuery = { ...(from && { $gte: from }), ...(to && { $lte: to }) };
+  else dateQuery = { $gte: firstDay(activeMonth), $lte: lastDay(activeMonth) };
+
+  const query = { ...filters, userId: req.user._id, date: dateQuery };
   // A transfer belongs to both of its accounts
   if (accountId) query.$or = [{ accountId }, { toAccountId: accountId }];
 
-  const transactions = await Transaction.find(query).sort({ date: -1, createdAt: -1 });
-  res.json({ success: true, month, transactions });
+  const skip = (page - 1) * limit;
+  const [transactions, total, totals] = await Promise.all([
+    Transaction.find(query).sort({ date: -1, createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+    Transaction.countDocuments(query),
+    Transaction.aggregate([
+      { $match: query },
+      { $group: { _id: "$type", total: { $sum: "$amount" } } },
+    ]),
+  ]);
+
+  const totalOf = (kind) => totals.find((row) => row._id === kind)?.total ?? 0;
+
+  res.json({
+    success: true,
+    month: date || from || to ? null : activeMonth,
+    transactions,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      hasMore: skip + transactions.length < total,
+    },
+    summary: { spent: totalOf("expense"), income: totalOf("income") },
+  });
 };
 
 /** POST /transactions */
@@ -86,8 +116,26 @@ export const deleteTransaction = async (req, res) => {
 
 /** GET /transactions/archive - deleted entries, latest first */
 export const listArchive = async (req, res) => {
-  const transactions = await ArchivedTransaction.find({ userId: req.user._id }).sort({ deletedAt: -1 });
-  res.json({ success: true, transactions });
+  const { page, limit } = paginationSchema.parse(req.query);
+  const query = { userId: req.user._id };
+  const skip = (page - 1) * limit;
+
+  const [transactions, total] = await Promise.all([
+    ArchivedTransaction.find(query).sort({ deletedAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+    ArchivedTransaction.countDocuments(query),
+  ]);
+
+  res.json({
+    success: true,
+    transactions,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      hasMore: skip + transactions.length < total,
+    },
+  });
 };
 
 /** POST /transactions/:id/restore */
