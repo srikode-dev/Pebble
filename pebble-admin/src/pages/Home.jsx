@@ -77,23 +77,23 @@ export default function Home() {
   const budgetUI = dailyBudgetState(spentToday, dailyBudget);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 lg:gap-4">
       <header className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2.5 text-[26px] font-extrabold tracking-tight">
-          <PebbleLogo className="size-9 lg:hidden" /> {monthName(report.month)}
+        <h1 className="flex items-center gap-2 text-[24px] font-extrabold tracking-tight sm:text-[26px]">
+          <PebbleLogo className="size-8 lg:hidden" /> {monthName(report.month)}
         </h1>
         <Link
           to="/settings"
           aria-label="Settings"
-          className="pebble flex size-11 items-center justify-center border border-ink/[0.06] bg-white font-extrabold shadow-[0_2px_8px_rgba(30,38,36,0.06)] transition-transform duration-150 hover:scale-105 active:scale-95"
+          className="pebble flex size-10.5 items-center justify-center border border-ink/[0.06] bg-white font-extrabold shadow-[0_2px_8px_rgba(30,38,36,0.06)] transition-transform duration-150 hover:scale-105 active:scale-95"
         >
           {user.name[0].toUpperCase()}
         </Link>
       </header>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <section className={`${budgetUI.cardClass} flex flex-col gap-3 rounded-[32px] px-[22px] py-5.5 text-white transition-colors duration-300`}>
+      <div className="grid items-start gap-3 lg:grid-cols-[3fr_2fr] lg:gap-4">
+        <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
+          <section className={`${budgetUI.cardClass} flex flex-col gap-2.5 rounded-[28px] px-5 py-4.5 text-white transition-colors duration-300 sm:rounded-[32px] sm:px-[22px] sm:py-5.5`}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-semibold text-white/90">Spent today</h2>
               <p className="shrink-0 rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-semibold text-white/90">

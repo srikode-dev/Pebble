@@ -21,18 +21,19 @@ import Setup from "./pages/Setup.jsx";
 // The chart library is large, so it is only loaded when Reports is opened
 const Reports = lazy(() => import("./pages/Reports.jsx"));
 
-const TOAST_OFFSET = { bottom: "calc(6.25rem + env(safe-area-inset-bottom))" };
+const DESKTOP_TOAST_OFFSET = { bottom: "1.5rem" };
+const MOBILE_TOAST_OFFSET = { bottom: "calc(5.75rem + env(safe-area-inset-bottom))" };
 
 const guard = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
 export default function App() {
   return (
     <BrowserRouter>
-      {/* Just above the bottom bar, so it never covers the buttons at the top of a page */}
+      {/* Above the floating dock on mobile; tucked at the bottom edge on desktop */}
       <Toaster
         position="bottom-center"
-        offset={TOAST_OFFSET}
-        mobileOffset={TOAST_OFFSET}
+        offset={DESKTOP_TOAST_OFFSET}
+        mobileOffset={MOBILE_TOAST_OFFSET}
         toastOptions={{
           classNames: {
             toast: "!rounded-2xl !border !border-ink/10 !bg-ink !text-white !shadow-xl !font-sans !font-semibold",

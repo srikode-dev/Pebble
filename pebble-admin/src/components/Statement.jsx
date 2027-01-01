@@ -20,21 +20,21 @@ export default function Statement({ account, month, kinds = [] }) {
   ];
 
   return (
-    <section className="surface-card p-5">
+    <section className="surface-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3 pb-2">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <h2 className="truncate text-lg font-extrabold tracking-tight">
               {account.name} {isNow ? "this month" : `in ${monthName(month)}`}
             </h2>
             <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${kindBg}`}>{kindLabel}</span>
           </div>
-          <p className="truncate text-[13px] text-muted">{account.purpose || hint}</p>
+          <p className="truncate text-xs text-muted sm:text-[13px]">{account.purpose || hint}</p>
         </div>
         <Link
           to={`/accounts/${account._id}`}
           aria-label={`Edit ${account.name}`}
-          className="flex h-10 shrink-0 items-center rounded-full bg-mist px-3.5 text-sm font-bold text-river transition-colors hover:bg-stone/70"
+          className="flex h-9 shrink-0 items-center rounded-full bg-mist px-3.5 text-sm font-bold text-river transition-colors hover:bg-stone/70"
         >
           Edit
         </Link>
@@ -43,7 +43,7 @@ export default function Statement({ account, month, kinds = [] }) {
         {lines.map(([label, amount], index) => {
           const isPlus = index > 0 && amount > 0;
           return (
-            <div key={label} className="flex justify-between gap-3 py-2 text-[15px]">
+            <div key={label} className="flex justify-between gap-3 py-1.5 text-sm sm:text-[15px]">
               <dt className="text-muted">{label}</dt>
               <dd className={`money-num font-bold ${isPlus ? "text-income" : ""}`}>
                 {isPlus && "+"}
@@ -52,12 +52,12 @@ export default function Statement({ account, month, kinds = [] }) {
             </div>
           );
         })}
-        <div className="flex justify-between gap-3 pt-3.5 text-lg font-extrabold">
+        <div className="flex justify-between gap-3 pt-2.5 text-base font-extrabold sm:text-lg">
           <dt>{isNow ? "Balance now" : "Balance at the end"}</dt>
           <dd className="money-num">{formatMoney(closing)}</dd>
         </div>
       </dl>
-      <p className="pt-2.5 text-[13px] text-muted">
+      <p className="pt-2 text-xs text-muted sm:text-[13px]">
         {isNow
           ? `Whatever is left on ${lastDayLabel(month)} carries into ${monthName(shiftMonth(month, 1))}.`
           : `This carried into ${monthName(shiftMonth(month, 1))}.`}

@@ -8,7 +8,7 @@ import useAccountKindStore from "../store/accountKindStore.js";
 import useAccountStore from "../store/accountStore.js";
 import { monthName } from "../utils/dates.js";
 import { resolveAccountLook } from "../utils/looks.js";
-import { formatMoney } from "../utils/money.js";
+import { formatMoney, formatRounded } from "../utils/money.js";
 import { sizeFor } from "../utils/sizeFor.js";
 import useMonth from "../utils/useMonth.js";
 
@@ -32,17 +32,17 @@ export default function Accounts() {
   const totalText = formatMoney(shown.reduce((total, { statement }) => total + statement.closing, 0));
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-[28px] font-extrabold tracking-tight">Accounts</h1>
+    <div className="flex flex-col gap-3">
+      <header className="flex items-center justify-between gap-2.5">
+        <h1 className="text-[26px] font-extrabold tracking-tight sm:text-[28px]">Accounts</h1>
         <MonthPicker month={month} onChange={setMonth} />
       </header>
 
       {error && <p role="alert" className="rounded-2xl bg-warn/10 px-4 py-3 font-semibold text-warn">{error}</p>}
       {loading && (
-        <div className="grid gap-4 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
+        <div className="grid gap-3.5 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
+          <SkeletonBlock className="h-44" />
           <SkeletonBlock className="h-56" />
-          <SkeletonBlock className="h-64" />
         </div>
       )}
       {!loading && !error && shown.length === 0 && (
@@ -50,22 +50,23 @@ export default function Accounts() {
       )}
 
       {!loading && selected && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-3.5 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-2.5">
-            <div className="flex flex-wrap items-end justify-between gap-2.5 pb-1">
+            {/* Compact total + quick actions bar */}
+            <div className="surface-card flex flex-wrap items-center justify-between gap-2.5 px-4 py-3.5">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-muted">All accounts</p>
-                <p className={`money-num ${sizeFor(totalText, ["text-[40px]", "text-4xl", "text-[28px]", "text-2xl"])} leading-11 font-extrabold tracking-tighter`}>
+                <p className="text-xs font-semibold text-muted">All accounts</p>
+                <p className={`money-num ${sizeFor(totalText, ["text-[32px]", "text-[28px]", "text-2xl", "text-xl"])} leading-9 font-extrabold tracking-tighter`}>
                   {totalText}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {!selected.isArchived && (
                   <Link
                     to="/add"
                     state={{ type: "expense", accountId: selected._id }}
                     aria-label={`Add entry from ${selected.name}`}
-                    className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-ink/[0.08] bg-white px-3.5 text-sm font-bold text-ink shadow-sm transition-all duration-150 hover:bg-mist active:scale-95"
+                    className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-mist px-3 text-xs font-bold text-ink transition-colors hover:bg-stone/80 active:scale-95 sm:text-sm"
                   >
                     <Plus className="size-4" aria-hidden="true" /> Entry
                   </Link>
@@ -73,47 +74,63 @@ export default function Accounts() {
                 <Link
                   to="/add"
                   state={{ type: "transfer", accountId: selected.isArchived ? undefined : selected._id }}
-                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-bold text-white shadow-sm transition-all duration-150 hover:opacity-90 active:scale-95"
+                  className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-bold text-white shadow-sm transition-all hover:opacity-90 active:scale-95 sm:text-sm"
                 >
-                  <ArrowLeftRight className="size-4" aria-hidden="true" /> Transfer
+                  <ArrowLeftRight className="size-3.5" aria-hidden="true" /> Transfer
                 </Link>
               </div>
             </div>
 
-            {shown.map((account) => {
-              const { Icon, className, label, hint } = resolveAccountLook(account.type, kinds);
-              const isSelected = account._id === selected._id;
-              return (
-                <button
-                  key={account._id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedId(account._id)}
-                  className={`flex items-center justify-between gap-3 rounded-[28px] border-2 px-4 py-3.5 text-left transition-all duration-150 active:scale-[0.99] ${className} ${
-                    isSelected ? "border-ink shadow-[0_8px_20px_-8px_rgba(30,38,36,0.28)]" : "border-transparent hover:-translate-y-0.5 hover:shadow-sm"
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/65">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-base leading-6 font-extrabold sm:text-lg">{account.name}</span>
-                        <span className="shrink-0 rounded-full bg-white/65 px-2 py-0.5 text-[11px] font-bold text-ink/80">
-                          {account.isArchived ? "Archived" : label}
-                        </span>
+            {/* 2-column compact cards on mobile so statement stays immediately visible below */}
+            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1">
+              {shown.map((account) => {
+                const { Icon, className, label, hint } = resolveAccountLook(account.type, kinds);
+                const isSelected = account._id === selected._id;
+                const mobileBalance = formatRounded(account.statement.closing);
+                return (
+                  <button
+                    key={account._id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedId(account._id)}
+                    className={`flex flex-col justify-between gap-2 rounded-3xl border-2 p-3.5 text-left transition-all duration-150 active:scale-[0.98] lg:flex-row lg:items-center lg:gap-3 lg:rounded-[28px] lg:px-4.5 lg:py-3.5 ${className} ${
+                      isSelected ? "border-ink shadow-[0_6px_18px_-6px_rgba(30,38,36,0.28)]" : "border-transparent hover:shadow-sm"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center justify-between gap-2 lg:flex-1 lg:justify-start lg:gap-3">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-white/65 lg:size-10 lg:rounded-2xl">
+                        <Icon className="size-[18px] lg:size-5" aria-hidden="true" />
                       </span>
-                      <span className="block truncate text-[13px] text-ink/75">{account.purpose || hint}</span>
+                      <span className="truncate rounded-full bg-white/65 px-2 py-0.5 text-[10px] font-bold text-ink/80 lg:hidden">
+                        {account.isArchived ? "Archived" : label}
+                      </span>
+                      <span className="hidden min-w-0 lg:block">
+                        <span className="flex items-center gap-2">
+                          <span className="truncate text-lg leading-6 font-extrabold">{account.name}</span>
+                          <span className="shrink-0 rounded-full bg-white/65 px-2 py-0.5 text-[11px] font-bold text-ink/80">
+                            {account.isArchived ? "Archived" : label}
+                          </span>
+                        </span>
+                        <span className="block truncate text-[13px] text-ink/75">{account.purpose || hint}</span>
+                      </span>
                     </span>
-                  </span>
-                  <span className="money-num shrink-0 text-lg font-extrabold tracking-tight sm:text-xl">{formatMoney(account.statement.closing)}</span>
-                </button>
-              );
-            })}
+
+                    <span className="flex flex-col lg:hidden">
+                      <span className="truncate text-[13px] font-bold text-ink/90">{account.name}</span>
+                      <span className="money-num text-lg leading-6 font-extrabold tracking-tight">{mobileBalance}</span>
+                    </span>
+
+                    <span className="money-num hidden shrink-0 text-xl font-extrabold tracking-tight lg:block">
+                      {formatMoney(account.statement.closing)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             <Link
               to="/accounts/new"
-              className="flex h-12 items-center justify-center rounded-full border border-ink/[0.06] bg-stone/80 font-bold transition-colors hover:bg-stone"
+              className="flex h-11 items-center justify-center rounded-full border border-ink/[0.06] bg-stone/80 text-sm font-bold transition-colors hover:bg-stone"
             >
               Add another account
             </Link>
@@ -122,11 +139,11 @@ export default function Accounts() {
           <div className="flex min-w-0 flex-col gap-3">
             <Statement account={selected} month={month} kinds={kinds} />
             {archived.length > 0 && (
-              <section className="surface-card divide-y divide-mist px-5 py-3">
-                <h2 className="pb-2 font-extrabold">Archived</h2>
+              <section className="surface-card divide-y divide-mist px-4.5 py-2.5">
+                <h2 className="pb-1.5 text-sm font-extrabold">Archived</h2>
                 {archived.map(({ _id, name }) => (
-                  <Link key={_id} to={`/accounts/${_id}`} className="flex h-11 items-center justify-between gap-3">
-                    <span className="truncate">{name}</span>
+                  <Link key={_id} to={`/accounts/${_id}`} className="flex h-11 items-center justify-between gap-3 text-sm">
+                    <span className="truncate font-semibold">{name}</span>
                     <span className="font-bold text-river">Open</span>
                   </Link>
                 ))}

@@ -61,7 +61,7 @@ export default function EntryRow({ entry, accounts, categories }) {
       to={`/entries/${entry._id}`}
       state={{ entry }}
       aria-label={`Edit entry ${entry.code || ""}`}
-      className="-mx-2 flex min-h-16 items-center gap-2.5 rounded-2xl px-2 py-2 transition-colors duration-150 hover:bg-mist/70 active:bg-mist"
+      className="-mx-2 flex min-h-14 items-center gap-2.5 rounded-2xl px-2 py-1.5 transition-colors duration-150 hover:bg-mist/70 active:bg-mist"
     >
       <EntryDetails entry={entry} accounts={accounts} categories={categories} />
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-mist/80 text-muted" aria-hidden="true">

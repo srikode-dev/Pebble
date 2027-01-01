@@ -68,23 +68,23 @@ export default function Reports() {
   const second = report && secondCard(report);
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-[28px] font-extrabold tracking-tight">Reports</h1>
+    <div className="flex flex-col gap-3">
+      <header className="flex items-center justify-between gap-2.5">
+        <h1 className="text-[26px] font-extrabold tracking-tight sm:text-[28px]">Reports</h1>
         <MonthPicker month={month} onChange={setMonth} />
       </header>
 
       {error && <p role="alert" className="rounded-2xl bg-warn/10 px-4 py-3 font-semibold text-warn">{error}</p>}
       {!report && !error && (
-        <div className="grid gap-3.5 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
+        <div className="grid gap-3 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
           <SkeletonBlock className="h-44" />
           <SkeletonBlock className="h-64" />
         </div>
       )}
 
       {report && (
-        <div className="grid items-start gap-3.5 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-3.5">
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-3">
             <SpentCard spent={report.spent} income={report.income} title={isNow ? "Spent so far" : `Spent in ${monthName(month)}`} />
             {report.spent > 0 ? (
               <>

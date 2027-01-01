@@ -80,7 +80,7 @@ export default function Layout() {
         </div>
       </nav>
 
-      <main className="mx-auto w-full max-w-md px-5 pt-5 pb-44 lg:max-w-5xl lg:px-9 lg:pt-8 lg:pb-14">
+      <main className="mx-auto w-full max-w-md px-4 pt-4 pb-28 sm:px-5 lg:max-w-5xl lg:px-9 lg:pt-8 lg:pb-14">
         <Outlet />
       </main>
 
