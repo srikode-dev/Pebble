@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Account from "../models/Account.js";
 import Transaction from "../models/Transaction.js";
 import { firstDay, lastDay } from "../utils/dateHelper.js";
+import { getCreditTypeKeys } from "./accountKindService.js";
 
 /**
  * Turns each entry into "account + kind + change" lines.
@@ -32,7 +33,7 @@ export const getMonthStatements = async (userId, month) => {
   const monthStart = firstDay(month);
   const monthEnd = lastDay(month);
 
-  const [accounts, totals] = await Promise.all([
+  const [accounts, totals, creditKeys] = await Promise.all([
     Account.find({ userId, openingDate: { $lte: monthEnd } }).sort({ createdAt: 1 }).lean(),
     Transaction.aggregate([
       { $match: { userId, date: { $lte: monthEnd } } },
@@ -45,6 +46,7 @@ export const getMonthStatements = async (userId, month) => {
         },
       },
     ]),
+    getCreditTypeKeys(userId),
   ]);
 
   return accounts.map((account) => {
@@ -57,7 +59,13 @@ export const getMonthStatements = async (userId, month) => {
     }
 
     const { opening, income, movedIn, movedOut, spent } = statement;
-    return { ...account, statement: { ...statement, closing: opening + income + movedIn + movedOut + spent } };
+    const isCredit = creditKeys.has(account.type);
+    return {
+      ...account,
+      isCredit,
+      creditLimit: isCredit ? (account.creditLimit ?? null) : null,
+      statement: { ...statement, closing: opening + income + movedIn + movedOut + spent },
+    };
   });
 };
 

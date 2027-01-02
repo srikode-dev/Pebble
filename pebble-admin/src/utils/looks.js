@@ -1,7 +1,8 @@
 import {
-  Banknote, BriefcaseBusiness, HeartPulse, House, Landmark, LayoutGrid, Percent,
+  Banknote, BriefcaseBusiness, CreditCard, HeartPulse, House, Landmark, LayoutGrid, Percent,
   PiggyBank, ReceiptText, ShoppingBag, ShoppingBasket, Smartphone, TrainFront, TrendingUp, Undo2, Utensils, Wallet,
 } from "lucide-react";
+import { formatMoney } from "./money.js";
 
 // One place decides how every category and account looks.
 // The API only stores the key, for example "food" or "holding".
@@ -29,15 +30,33 @@ const ACCOUNT_LOOKS = {
   holding: { Icon: TrendingUp, className: "bg-lilac", label: "Temp holding", hint: "Held until payment date" },
   savings: { Icon: PiggyBank, className: "bg-moss", label: "Savings", hint: "Money you set aside" },
   cash: { Icon: Wallet, className: "bg-sand", label: "Cash", hint: "In your wallet" },
+  credit: { Icon: CreditCard, className: "bg-blush", label: "Credit card", hint: "Pay later, repay from bank" },
   other: { Icon: LayoutGrid, className: "bg-stone", label: "Other", hint: "Custom account kind" },
 };
 
 export const CATEGORY_ICONS = Object.keys(CATEGORY_LOOKS);
-export const ACCOUNT_TYPES = ["daily", "salary", "bills", "holding", "savings", "cash"];
+export const ACCOUNT_TYPES = ["daily", "salary", "bills", "holding", "savings", "cash", "credit"];
 export const ACCOUNT_ICONS = Object.keys(ACCOUNT_LOOKS);
 
 export const categoryLook = (icon) => CATEGORY_LOOKS[icon] || CATEGORY_LOOKS.other;
 export const accountLook = (type) => ACCOUNT_LOOKS[type] || ACCOUNT_LOOKS.other;
+
+export const isCreditKind = (type, kinds = []) => {
+  if (type === "credit") return true;
+  return kinds.some((item) => item.key === type && item.icon === "credit");
+};
+
+export const isCreditAccount = (account, kinds = []) =>
+  Boolean(account?.isCredit || isCreditKind(account?.type, kinds));
+
+export const creditUsed = (balance) => Math.max(0, -(balance ?? 0));
+
+export const creditHint = (account, balance) => {
+  const usedText = `${formatMoney(creditUsed(balance))} used`;
+  if (account?.creditLimit == null) return usedText;
+  const available = Math.max(0, account.creditLimit + (balance ?? 0));
+  return `${usedText} · ${formatMoney(available)} left`;
+};
 
 /** Resolves an account's visual look using the user's AccountKind master when available */
 export const resolveAccountLook = (type, kinds = []) => {
@@ -48,5 +67,24 @@ export const resolveAccountLook = (type, kinds = []) => {
     ...preset,
     label: custom.name,
     hint: custom.hint || preset.hint,
+  };
+};
+
+/** Shared Select option formatter for accounts */
+export const toAccountOption = (account, kinds = [], includeBalance = true) => {
+  const { Icon, className, label } = resolveAccountLook(account.type, kinds);
+  const balance = account.statement?.closing ?? account.balance ?? 0;
+  const isCredit = isCreditAccount(account, kinds);
+  const balanceText = includeBalance
+    ? isCredit
+      ? creditHint(account, balance)
+      : `${account.purpose ? `${account.purpose} · ` : ""}${formatMoney(balance)}`
+    : account.purpose || label;
+  return {
+    value: account._id || account.id,
+    label: `${account.name} (${label})`,
+    hint: balanceText,
+    Icon,
+    iconClass: className,
   };
 };

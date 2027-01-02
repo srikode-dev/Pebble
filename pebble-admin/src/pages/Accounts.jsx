@@ -1,13 +1,14 @@
 import { ArrowLeftRight, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import MonthPicker from "../components/MonthPicker.jsx";
 import Statement from "../components/Statement.jsx";
 import { SkeletonBlock } from "../components/ui/Skeleton.jsx";
 import useAccountKindStore from "../store/accountKindStore.js";
 import useAccountStore from "../store/accountStore.js";
+import useAuthStore from "../store/authStore.js";
 import { monthName } from "../utils/dates.js";
-import { resolveAccountLook } from "../utils/looks.js";
+import { creditUsed, isCreditAccount, resolveAccountLook } from "../utils/looks.js";
 import { formatMoney, formatRounded } from "../utils/money.js";
 import { sizeFor } from "../utils/sizeFor.js";
 import useMonth from "../utils/useMonth.js";
@@ -17,9 +18,11 @@ const isShown = ({ isArchived, statement }) => !isArchived || Object.values(stat
 
 export default function Accounts() {
   const [month, setMonth] = useMonth();
+  const location = useLocation();
+  const { user } = useAuthStore();
   const { accounts, loading, error, fetchAccounts } = useAccountStore();
   const { kinds, fetchKinds } = useAccountKindStore();
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => location.state?.accountId ?? null);
 
   useEffect(() => {
     fetchAccounts(month);
@@ -29,7 +32,17 @@ export default function Accounts() {
   const shown = accounts.filter(isShown);
   const archived = accounts.filter(({ isArchived }) => isArchived);
   const selected = shown.find(({ _id }) => _id === selectedId) ?? shown[0];
-  const totalText = formatMoney(shown.reduce((total, { statement }) => total + statement.closing, 0));
+  const cashShown = shown.filter((account) => !isCreditAccount(account, kinds));
+  const creditShown = shown.filter((account) => isCreditAccount(account, kinds));
+  const totalText = formatMoney(cashShown.reduce((total, { statement }) => total + statement.closing, 0));
+  const creditUsedTotal = creditShown.reduce((total, { statement }) => total + creditUsed(statement.closing), 0);
+  const selectedIsCredit = selected ? isCreditAccount(selected, kinds) : false;
+  const payFromId =
+    cashShown.find((account) => !account.isArchived && account._id === user.defaultAccountId)?._id ??
+    cashShown.find((account) => !account.isArchived)?._id;
+  const transferState = selectedIsCredit
+    ? { type: "transfer", accountId: payFromId, toAccountId: selected._id }
+    : { type: "transfer", accountId: selected?.isArchived ? undefined : selected?._id };
 
   return (
     <div className="flex flex-col gap-3">
@@ -59,6 +72,11 @@ export default function Accounts() {
                 <p className={`money-num ${sizeFor(totalText, ["text-[32px]", "text-[28px]", "text-2xl", "text-xl"])} leading-9 font-extrabold tracking-tighter`}>
                   {totalText}
                 </p>
+                {creditShown.length > 0 && (
+                  <p className="money-num text-xs font-semibold text-muted">
+                    Credit used: <span className="font-bold text-ink">{formatMoney(creditUsedTotal)}</span>
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-1.5">
                 {!selected.isArchived && (
@@ -73,10 +91,10 @@ export default function Accounts() {
                 )}
                 <Link
                   to="/add"
-                  state={{ type: "transfer", accountId: selected.isArchived ? undefined : selected._id }}
+                  state={transferState}
                   className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-bold text-white shadow-sm transition-all hover:opacity-90 active:scale-95 sm:text-sm"
                 >
-                  <ArrowLeftRight className="size-3.5" aria-hidden="true" /> Transfer
+                  <ArrowLeftRight className="size-3.5" aria-hidden="true" /> {selectedIsCredit && !selected.isArchived ? "Pay bill" : "Transfer"}
                 </Link>
               </div>
             </div>
@@ -85,8 +103,10 @@ export default function Accounts() {
             <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1">
               {shown.map((account) => {
                 const { Icon, className, label, hint } = resolveAccountLook(account.type, kinds);
+                const isCredit = isCreditAccount(account, kinds);
                 const isSelected = account._id === selected._id;
-                const mobileBalance = formatRounded(account.statement.closing);
+                const displayAmount = isCredit ? creditUsed(account.statement.closing) : account.statement.closing;
+                const mobileBalance = formatRounded(displayAmount);
                 return (
                   <button
                     key={account._id}
@@ -117,11 +137,21 @@ export default function Accounts() {
 
                     <span className="flex flex-col lg:hidden">
                       <span className="truncate text-[13px] font-bold text-ink/90">{account.name}</span>
-                      <span className="money-num text-lg leading-6 font-extrabold tracking-tight">{mobileBalance}</span>
+                      <span className="money-num text-lg leading-6 font-extrabold tracking-tight">
+                        {mobileBalance}
+                        {isCredit && <span className="pl-1 text-[11px] font-semibold text-ink/70">used</span>}
+                      </span>
                     </span>
 
-                    <span className="money-num hidden shrink-0 text-xl font-extrabold tracking-tight lg:block">
-                      {formatMoney(account.statement.closing)}
+                    <span className="hidden shrink-0 text-right lg:block">
+                      <span className="money-num block text-xl font-extrabold tracking-tight">
+                        {formatMoney(displayAmount)}
+                      </span>
+                      {isCredit && (
+                        <span className="money-num block text-[11px] font-bold text-ink/70">
+                          {account.creditLimit != null ? `of ${formatMoney(account.creditLimit)}` : "credit used"}
+                        </span>
+                      )}
                     </span>
                   </button>
                 );

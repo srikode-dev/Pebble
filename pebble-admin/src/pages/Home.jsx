@@ -1,3 +1,4 @@
+import { ChevronRight, CreditCard } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import CategoryBars from "../components/CategoryBars.jsx";
@@ -69,6 +70,9 @@ export default function Home() {
   if (!dashboard) return <PageSkeleton />;
 
   const { accounts, report, todayEntries } = dashboard;
+  const cashAccounts = accounts.filter((account) => !account.isCredit);
+  const credit = dashboard.creditUsage;
+  const creditHigh = Boolean(credit?.limit && credit.used >= credit.limit * 0.8);
   const spentToday =
     dashboard.spentToday ??
     todayEntries.filter((entry) => entry.type === "expense").reduce((total, entry) => total + entry.amount, 0);
@@ -124,8 +128,34 @@ export default function Home() {
             </p>
           </section>
 
+          {credit?.count > 0 && (
+            <Link
+              to="/accounts"
+              state={{ accountId: credit.cards?.[0]?.id }}
+              className="surface-card flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="pebble flex size-7 shrink-0 items-center justify-center bg-blush text-ink">
+                  <CreditCard className="size-3.5" aria-hidden="true" />
+                </span>
+                <span className="truncate text-[13px] font-bold text-ink">
+                  {credit.count === 1 ? `Credit · ${credit.cards[0].name}` : `Credit usage (${credit.count} cards)`}
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span className={`money-num text-sm font-extrabold ${creditHigh ? "text-warn" : "text-ink"}`}>
+                  {formatMoney(credit.used)}
+                </span>
+                <span className="money-num text-xs font-semibold text-muted">
+                  {credit.limit != null ? `of ${formatMoney(credit.limit)}` : "used"}
+                </span>
+                <ChevronRight className="size-4 text-muted" aria-hidden="true" />
+              </span>
+            </Link>
+          )}
+
           <section aria-label="Accounts" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {accounts.map(({ id, name, type, purpose, balance }) => {
+            {cashAccounts.map(({ id, name, type, purpose, balance }) => {
               const { Icon, className, label } = resolveAccountLook(type, kinds);
               const balanceText = formatRounded(balance); // the Accounts page shows the paise
               return (

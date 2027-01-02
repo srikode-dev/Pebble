@@ -23,6 +23,7 @@
   --color-lilac: #e4dff0; /* temp holding */
   --color-moss: #d3e3d0; /* savings */
   --color-sand: #f0e2c4; /* cash */
+  --color-blush: #f1dde4; /* credit card */
 }
 
 @layer base {

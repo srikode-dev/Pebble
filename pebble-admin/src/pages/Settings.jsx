@@ -13,7 +13,7 @@ import useCategoryStore from "../store/categoryStore.js";
 import useFriendStore from "../store/friendStore.js";
 import useInstallStore from "../store/installStore.js";
 import useReminderStore, { isPushSupported } from "../store/reminderStore.js";
-import { accountLook, categoryLook, resolveAccountLook } from "../utils/looks.js";
+import { accountLook, categoryLook, isCreditAccount, toAccountOption } from "../utils/looks.js";
 import { formatMoney, toPaise, toRupeeText } from "../utils/money.js";
 
 const limitText = ({ type, monthlyLimit }) => {
@@ -142,10 +142,9 @@ function DefaultAccount({ kinds }) {
   }, [fetchAccounts]);
 
   const activeAccounts = accounts.filter(({ isArchived }) => !isArchived);
-  const options = activeAccounts.map(({ _id, name, type, purpose }) => {
-    const { Icon, className, label } = resolveAccountLook(type, kinds);
-    return { value: _id, label: `${name} (${label})`, hint: purpose || label, Icon, iconClass: className };
-  });
+  const nonCreditAccounts = activeAccounts.filter((account) => !isCreditAccount(account, kinds));
+  const defaultChoices = nonCreditAccounts.length > 0 ? nonCreditAccounts : activeAccounts;
+  const options = defaultChoices.map((account) => toAccountOption(account, kinds));
 
   const handleChange = async (accountId) => {
     if (accountId === user.defaultAccountId) return;

@@ -243,3 +243,60 @@ test("blocks transfers and expenses exceeding available account balance", async 
   });
   assert.equal(validEdit.status, 200);
 });
+
+test("tracks credit card usage, limits, bill payments, and dashboard summary without altering cash total", async () => {
+  const { token } = await addPerson("Nikhil");
+  const start = { openingDate: firstDay(lastMonth) };
+  const boi = await addAccount(token, { name: "BOI", type: "daily", openingBalance: 2000000, ...start });
+  const card = await addAccount(token, {
+    name: "HDFC Card",
+    type: "credit",
+    openingBalance: -200000,
+    creditLimit: 1000000,
+    ...start,
+  });
+  const food = await findCategory(token, "Food");
+
+  // Spending ₹3,000 on card increases usage to ₹5,000 and counts in spending
+  await addEntry(token, { type: "expense", amount: 300000, accountId: card, categoryId: food, date: today() });
+
+  // Spending ₹6,000 more exceeds ₹10,000 limit (only ₹5,000 left)
+  const overLimit = await call("POST", "/transactions", {
+    token,
+    body: { type: "expense", amount: 600000, accountId: card, categoryId: food, date: today() },
+  });
+  assert.equal(overLimit.status, 400);
+  assert.match(overLimit.body.message, /Not enough credit limit on HDFC Card/);
+
+  // Dashboard shows ₹20,000 cash balance, ₹3,000 spent today, and ₹5,000 of ₹10,000 credit used
+  const dash1 = (await call("GET", "/reports/dashboard", { token })).body;
+  assert.equal(dash1.totalBalance, 2000000);
+  assert.equal(dash1.spentToday, 300000);
+  assert.deepEqual(dash1.creditUsage, {
+    count: 1,
+    used: 500000,
+    limit: 1000000,
+    cards: [{ id: card, name: "HDFC Card", used: 500000, limit: 1000000 }],
+  });
+
+  // Cannot archive an unpaid credit card
+  const archiveUnpaid = await call("PATCH", `/accounts/${card}`, { token, body: { isArchived: true } });
+  assert.equal(archiveUnpaid.status, 400);
+  assert.match(archiveUnpaid.body.message, /Pay off the remaining credit usage/);
+
+  // Paying ₹5,000 bill via transfer reduces BOI & clears credit usage without counting as spending
+  await addEntry(token, { type: "transfer", amount: 500000, accountId: boi, toAccountId: card, date: today() });
+  const dash2 = (await call("GET", "/reports/dashboard", { token })).body;
+  assert.equal(dash2.totalBalance, 1500000);
+  assert.equal(dash2.spentToday, 300000);
+  assert.equal(dash2.creditUsage.used, 0);
+
+  // History filtered by credit card returns accurate summary
+  const history = (await call("GET", `/transactions?accountId=${card}`, { token })).body;
+  assert.equal(history.transactions.length, 2);
+  assert.equal(history.summary.spent, 300000);
+
+  // Paid-off card can now be archived
+  const archivePaid = await call("PATCH", `/accounts/${card}`, { token, body: { isArchived: true } });
+  assert.equal(archivePaid.status, 200);
+});

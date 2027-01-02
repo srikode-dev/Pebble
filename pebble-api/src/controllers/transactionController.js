@@ -1,7 +1,9 @@
+import mongoose from "mongoose";
 import Account from "../models/Account.js";
 import ArchivedTransaction from "../models/ArchivedTransaction.js";
 import Category from "../models/Category.js";
 import Transaction from "../models/Transaction.js";
+import { getCreditTypeKeys } from "../services/accountKindService.js";
 import { archiveEntry, restoreEntry } from "../services/archiveService.js";
 import { getAccountBalance } from "../services/balanceService.js";
 import { getNextCode } from "../services/transactionCodeService.js";
@@ -25,9 +27,22 @@ const checkAccount = async (userId, accountId, date) => {
   return account;
 };
 
-/** Expenses and transfers cannot spend or move more money than the account holds */
+/** Expenses and transfers cannot spend or move more money than the account holds (or exceed a credit card limit) */
 const checkBalance = async (userId, account, amount, excludeId = null) => {
-  const available = await getAccountBalance(userId, account, excludeId);
+  const [available, creditKeys] = await Promise.all([
+    getAccountBalance(userId, account, excludeId),
+    getCreditTypeKeys(userId),
+  ]);
+
+  if (creditKeys.has(account.type)) {
+    if (account.creditLimit == null) return;
+    const availableCredit = account.creditLimit + available;
+    if (amount > availableCredit) {
+      throw httpError(400, `Not enough credit limit on ${account.name} (${formatMoney(Math.max(0, availableCredit))} available)`);
+    }
+    return;
+  }
+
   if (amount > available) {
     throw httpError(400, `Not enough money in ${account.name} (${formatMoney(Math.max(0, available))} available)`);
   }
@@ -83,12 +98,20 @@ export const listTransactions = async (req, res) => {
   // A transfer belongs to both of its accounts
   if (accountId) query.$or = [{ accountId }, { toAccountId: accountId }];
 
+  // Aggregate pipelines do not auto-cast string ObjectIds like find/countDocuments do
+  const aggregateMatch = { ...query };
+  if (aggregateMatch.categoryId) aggregateMatch.categoryId = new mongoose.Types.ObjectId(aggregateMatch.categoryId);
+  if (accountId) {
+    const objectId = new mongoose.Types.ObjectId(accountId);
+    aggregateMatch.$or = [{ accountId: objectId }, { toAccountId: objectId }];
+  }
+
   const skip = (page - 1) * limit;
   const [transactions, total, totals] = await Promise.all([
     Transaction.find(query).sort({ date: -1, createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
     Transaction.countDocuments(query),
     Transaction.aggregate([
-      { $match: query },
+      { $match: aggregateMatch },
       { $group: { _id: "$type", total: { $sum: "$amount" } } },
     ]),
   ]);

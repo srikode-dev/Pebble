@@ -1,24 +1,24 @@
 import { ArrowDownUp } from "lucide-react";
 import useAccountKindStore from "../store/accountKindStore.js";
-import { resolveAccountLook } from "../utils/looks.js";
+import { creditUsed, isCreditAccount, resolveAccountLook, toAccountOption } from "../utils/looks.js";
 import { formatMoney } from "../utils/money.js";
 import Select from "./ui/Select.jsx";
 
-function AccountCard({ label, balanceWord, accounts, value, onChange, kinds, warn = false, availableBalance }) {
+function AccountCard({ label, isFrom = false, accounts, value, onChange, kinds, warn = false, rawBalance }) {
   const account = accounts.find(({ _id }) => _id === value);
-  const options = accounts.map(({ _id, name, type, purpose, statement }) => {
-    const { Icon, className, label: kindLabel } = resolveAccountLook(type, kinds);
-    return {
-      value: _id,
-      label: `${name} (${kindLabel})`,
-      hint: `${purpose ? `${purpose} · ` : ""}${formatMoney(statement.closing)}`,
-      Icon,
-      iconClass: className,
-    };
-  });
+  const options = accounts.map((item) => toAccountOption(item, kinds));
 
   const look = resolveAccountLook(account?.type, kinds);
-  const shownBalance = availableBalance ?? account?.statement.closing ?? 0;
+  const isCredit = isCreditAccount(account, kinds);
+  const balance = rawBalance ?? account?.statement.closing ?? 0;
+
+  let balanceText = `${formatMoney(balance)} ${isFrom ? "available" : "now"}`;
+  if (isCredit) {
+    balanceText =
+      isFrom && account?.creditLimit != null
+        ? `${formatMoney(Math.max(0, account.creditLimit + balance))} credit available`
+        : `${formatMoney(creditUsed(balance))} used`;
+  }
 
   return (
     <div
@@ -33,7 +33,7 @@ function AccountCard({ label, balanceWord, accounts, value, onChange, kinds, war
       <Select ariaLabel={`${label} account`} value={value} onChange={onChange} options={options} variant="ghost" />
       {account && (
         <span className={`money-num ${warn ? "font-extrabold text-warn" : "text-ink/80"}`}>
-          {formatMoney(shownBalance)} {balanceWord}
+          {balanceText}
         </span>
       )}
     </div>
@@ -41,7 +41,7 @@ function AccountCard({ label, balanceWord, accounts, value, onChange, kinds, war
 }
 
 /** The two accounts of a transfer. They can never be the same: choosing the other one swaps them. */
-export default function TransferAccounts({ accounts, from, to, onChange, insufficient = false, availableFrom }) {
+export default function TransferAccounts({ accounts, from, to, onChange, insufficient = false, fromBalance }) {
   const { kinds } = useAccountKindStore();
   const swap = () => onChange({ accountId: to, toAccountId: from });
   const chooseFrom = (id) => (id === to ? swap() : onChange({ accountId: id, toAccountId: to }));
@@ -53,15 +53,15 @@ export default function TransferAccounts({ accounts, from, to, onChange, insuffi
     <div className="relative flex flex-col gap-2">
       <AccountCard
         label="From"
-        balanceWord="available"
+        isFrom
         accounts={accounts}
         value={from}
         onChange={chooseFrom}
         kinds={kinds}
         warn={insufficient}
-        availableBalance={availableFrom}
+        rawBalance={fromBalance}
       />
-      <AccountCard label="To" balanceWord="now" accounts={accounts} value={to} onChange={chooseTo} kinds={kinds} />
+      <AccountCard label="To" accounts={accounts} value={to} onChange={chooseTo} kinds={kinds} />
       <button
         type="button"
         onClick={swap}

@@ -3,7 +3,8 @@ import { date, id, month, name, paise } from "./common.js";
 
 const accountType = z.string().trim().toLowerCase().min(1, "Choose a kind").max(40, "Kind is too long");
 const purpose = z.string().trim().max(40, "Purpose is too long");
-const kindIcon = z.enum(["daily", "salary", "bills", "holding", "savings", "cash", "other"]);
+const kindIcon = z.enum(["daily", "salary", "bills", "holding", "savings", "cash", "credit", "other"]);
+const creditLimit = paise.positive("Credit limit must be more than 0").nullable().optional();
 
 export const createAccountKindSchema = z.object({
   name,
@@ -24,6 +25,7 @@ export const createAccountSchema = z.object({
   purpose: purpose.default(""),
   openingBalance: paise,
   openingDate: date,
+  creditLimit,
 });
 
 export const updateAccountSchema = z.object({
@@ -31,6 +33,7 @@ export const updateAccountSchema = z.object({
   type: accountType.optional(),
   purpose: purpose.optional(),
   openingBalance: paise.optional(),
+  creditLimit,
   isArchived: z.boolean().optional(),
 });
 

@@ -12,7 +12,7 @@ import useAccountStore from "../store/accountStore.js";
 import useCategoryStore from "../store/categoryStore.js";
 import useTransactionStore from "../store/transactionStore.js";
 import { currentMonth, dayLabel, monthName, shiftDays, today, weekRange } from "../utils/dates.js";
-import { resolveAccountLook } from "../utils/looks.js";
+import { toAccountOption } from "../utils/looks.js";
 import { formatMoney } from "../utils/money.js";
 
 const PERIODS = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["range", "Range"]];
@@ -86,10 +86,7 @@ export default function History() {
 
   const accountOptions = [
     { value: "", label: "All accounts", Icon: Landmark, iconClass: "bg-mist text-river" },
-    ...accounts.map(({ _id, name, type, purpose }) => {
-      const { Icon, className, label } = resolveAccountLook(type, kinds);
-      return { value: _id, label: `${name} (${label})`, hint: purpose || label, Icon, iconClass: className };
-    }),
+    ...accounts.map((account) => toAccountOption(account, kinds, false)),
   ];
 
   const days = groupByDate(transactions);

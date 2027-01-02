@@ -74,3 +74,25 @@ export const getSafeToSpend = (dailyBalance) => {
   const daysLeft = daysInMonth(currentMonth()) - Number(today().slice(8)) + 1;
   return { daysLeft, amount: Math.floor(Math.max(0, dailyBalance) / daysLeft) };
 };
+
+/** Summarizes active credit card accounts for the compact dashboard indicator */
+export const summarizeCreditUsage = (accounts) => {
+  const creditAccounts = accounts.filter((account) => account.isCredit);
+  const used = creditAccounts.reduce((total, account) => total + Math.max(0, -account.balance), 0);
+  const allHaveLimit = creditAccounts.length > 0 && creditAccounts.every((account) => account.creditLimit != null);
+  const limit = allHaveLimit
+    ? creditAccounts.reduce((total, account) => total + account.creditLimit, 0)
+    : null;
+
+  return {
+    count: creditAccounts.length,
+    used,
+    limit,
+    cards: creditAccounts.map(({ id, name, balance, creditLimit }) => ({
+      id,
+      name,
+      used: Math.max(0, -balance),
+      limit: creditLimit ?? null,
+    })),
+  };
+};

@@ -15,7 +15,7 @@ import useCategoryStore from "../store/categoryStore.js";
 import useReportStore from "../store/reportStore.js";
 import useTransactionStore from "../store/transactionStore.js";
 import { today } from "../utils/dates.js";
-import { resolveAccountLook } from "../utils/looks.js";
+import { creditUsed, isCreditAccount, toAccountOption } from "../utils/looks.js";
 import { formatMoney, formatTyped, toPaise, toRupeeText } from "../utils/money.js";
 import { sizeFor } from "../utils/sizeFor.js";
 
@@ -52,7 +52,7 @@ export default function AddEntry() {
     type: oldEntry?.type ?? location.state?.type ?? "expense",
     amount: oldEntry ? toRupeeText(oldEntry.amount) : "",
     accountId: oldEntry?.accountId ?? location.state?.accountId ?? user.defaultAccountId ?? "",
-    toAccountId: oldEntry?.toAccountId ?? "",
+    toAccountId: oldEntry?.toAccountId ?? location.state?.toAccountId ?? "",
     categoryId: oldEntry?.categoryId ?? "",
     date: oldEntry?.date ?? today(),
     note: oldEntry?.note ?? "",
@@ -92,24 +92,25 @@ export default function AddEntry() {
 
   const selectedAccount = activeAccounts.find(({ _id }) => _id === form.accountId);
   // Until the person chooses, a transfer goes to the first other account
-  const toAccountId = form.toAccountId || activeAccounts.find(({ _id }) => _id !== form.accountId)?._id;
+  const toAccountId =
+    (form.toAccountId && form.toAccountId !== form.accountId ? form.toAccountId : null) ||
+    activeAccounts.find(({ _id }) => _id !== form.accountId)?._id;
 
-  const accountOptions = activeAccounts.map(({ _id, name, type, purpose, statement }) => {
-    const { Icon, className, label } = resolveAccountLook(type, kinds);
-    return {
-      value: _id,
-      label: `${name} (${label})`,
-      hint: `${purpose ? `${purpose} · ` : ""}${formatMoney(statement.closing)}`,
-      Icon,
-      iconClass: className,
-    };
-  });
+  const accountOptions = activeAccounts.map((account) => toAccountOption(account, kinds));
 
   const enteredPaise = toPaise(form.amount);
-  const available = availableIn(selectedAccount, oldEntry, Boolean(id));
+  const selectedIsCredit = isCreditAccount(selectedAccount, kinds);
+  const balanceBefore = availableIn(selectedAccount, oldEntry, Boolean(id));
+  const available = selectedAccount
+    ? selectedIsCredit
+      ? selectedAccount.creditLimit != null
+        ? selectedAccount.creditLimit + balanceBefore
+        : null
+      : balanceBefore
+    : null;
   const insufficient = Boolean(isOutflow && selectedAccount && available !== null && enteredPaise > available);
   const balanceMessage = insufficient
-    ? `Not enough money in ${selectedAccount.name} (${formatMoney(Math.max(0, available))} available)`
+    ? `Not enough ${selectedIsCredit ? "credit limit on" : "money in"} ${selectedAccount.name} (${formatMoney(Math.max(0, available))} available)`
     : "";
 
   const amountText = formatTyped(form.amount);
@@ -215,7 +216,11 @@ export default function AddEntry() {
         {isTransfer && <p className="text-[13px] text-muted">Moves money, not counted as spending</p>}
         {!isTransfer && selectedAccount && (
           <p className={`money-num text-[13px] ${insufficient ? "font-bold text-warn" : "text-muted"}`}>
-            {selectedAccount.name}: {formatMoney(available)} available
+            {selectedIsCredit
+              ? selectedAccount.creditLimit != null
+                ? `${selectedAccount.name}: ${formatMoney(Math.max(0, available))} credit available (${formatMoney(creditUsed(balanceBefore))} used)`
+                : `${selectedAccount.name}: ${formatMoney(creditUsed(balanceBefore))} used`
+              : `${selectedAccount.name}: ${formatMoney(available)} available`}
           </p>
         )}
       </div>
@@ -227,7 +232,7 @@ export default function AddEntry() {
           to={toAccountId}
           onChange={change}
           insufficient={insufficient}
-          availableFrom={available}
+          fromBalance={balanceBefore}
         />
       ) : (
         <CategoryPicker categories={choices} value={form.categoryId} onChange={(categoryId) => change({ categoryId })} />

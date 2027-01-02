@@ -1,6 +1,6 @@
 import Transaction from "../models/Transaction.js";
 import { getMonthStatements } from "../services/balanceService.js";
-import { getMonthReport, getSafeToSpend, getTrend } from "../services/reportService.js";
+import { getMonthReport, getSafeToSpend, getTrend, summarizeCreditUsage } from "../services/reportService.js";
 import { currentMonth, today } from "../utils/dateHelper.js";
 import { monthSchema } from "../validators/moneyValidator.js";
 
@@ -17,8 +17,17 @@ export const getDashboard = async (req, res) => {
 
   const accounts = statements
     .filter((account) => !account.isArchived)
-    .map(({ _id, name, type, purpose, statement }) => ({ id: _id, name, type, purpose, balance: statement.closing }));
+    .map(({ _id, name, type, purpose, isCredit, creditLimit, statement }) => ({
+      id: _id,
+      name,
+      type,
+      purpose,
+      isCredit: Boolean(isCredit),
+      creditLimit: isCredit ? (creditLimit ?? null) : null,
+      balance: statement.closing,
+    }));
 
+  const cashAccounts = accounts.filter((account) => !account.isCredit);
   const daily = accounts.find((account) => String(account.id) === String(req.user.defaultAccountId));
   const spentToday = todayEntries
     .filter((entry) => entry.type === "expense")
@@ -28,7 +37,8 @@ export const getDashboard = async (req, res) => {
     success: true,
     today: today(),
     accounts,
-    totalBalance: accounts.reduce((total, account) => total + account.balance, 0),
+    totalBalance: cashAccounts.reduce((total, account) => total + account.balance, 0),
+    creditUsage: summarizeCreditUsage(accounts),
     spentToday,
     dailyBudget: req.user.dailyBudget ?? 10000,
     safeToSpend: getSafeToSpend(daily?.balance ?? 0),
